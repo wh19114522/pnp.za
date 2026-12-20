@@ -110,6 +110,15 @@ const server = http.createServer((req, res) => {
         locale: 'en',
       });
     }
+    if (url.pathname === '/api/product' && req.method === 'GET') {
+      const code = url.searchParams.get('code') || '';
+      if (!code) return send({ ok: false, error: 'missing_code' }, 400);
+      import('../functions/api/_product.js')
+        .then((m) => m.fetchProduct(code))
+        .then((d) => send(d))
+        .catch((e) => send({ ok: false, error: String(e.message || e) }));
+      return;
+    }
     if (url.pathname === '/api/checkout' && req.method === 'POST') {
       let raw = '';
       req.on('data', (c) => (raw += c));

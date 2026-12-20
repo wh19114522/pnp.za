@@ -6,7 +6,7 @@ import * as pages from './pages.js';
 import { registry } from './pages.js';
 import { orderPage } from './orderView.js';
 import { track, loadPixelOnce } from './fb.js';
-import { money } from './utils.js';
+import { money, effPrice } from './utils.js';
 
 const app = document.getElementById('app');
 let cats = { tops: [] };
@@ -98,13 +98,14 @@ document.addEventListener('click', (e) => {
       const input = document.getElementById(btn.dataset.qtyFrom);
       qty = Math.max(1, Number(input?.value || 1));
     }
-    cart.add(product, qty, product.slug || '');
+    const payPrice = effPrice(product);
+    cart.add({ ...product, pv: payPrice }, qty, product.slug || '');
     toast('Added to basket · ' + (product.n || '').slice(0, 32), true);
     track('AddToCart', {
       content_ids: [code],
       content_name: product.n,
       content_type: 'product',
-      value: Number(product.pv || 0) * qty,
+      value: payPrice * qty,
       currency: 'ZAR',
     });
     // 局部刷新卡片/按钮状态

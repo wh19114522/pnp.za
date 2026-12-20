@@ -1,4 +1,4 @@
-import { money, stars, esc, productUrl, imgUrl, reviewsFor, hash, codeOfPath } from './utils.js';
+import { money, stars, esc, productUrl, imgUrl, reviewsFor, hash, codeOfPath, promoPriceOf, effPrice } from './utils.js';
 import { cart } from './cart.js';
 import { auth, listOrders } from './auth.js';
 import { cardHTML, carouselHTML, breadcrumbs, toast } from './ui.js';
@@ -312,6 +312,69 @@ export async function category(code, query) {
 }
 
 /* ================= product ================= */
+/* ---------- PDP：面包屑 / 详情字段 / 营养表 ---------- */
+const CAT_INDEX = new WeakMap();
+function catNameIndex(cats) {
+  let idx = CAT_INDEX.get(cats);
+  if (idx) return idx;
+  idx = new Map();
+  const add = (n, code) => { if (n && !idx.has(n)) idx.set(n, code); };
+  for (const t of cats.tops || []) {
+    add(t.name, t.code);
+    for (const c2 of t.children || []) {
+      add(c2.name, c2.code);
+      for (const c3 of c2.children || []) add(c3.name, c3.code);
+    }
+  }
+  CAT_INDEX.set(cats, idx);
+  return idx;
+}
+
+function crumbBar(items) {
+  return `<nav class="crumbs pdp-crumbs" id="pdp-crumbs" aria-label="breadcrumbs">${items
+    .map((it, i) => `${it.href ? `<a href="${esc(it.href)}">${esc(it.label)}</a>` : `<span>${esc(it.label)}</span>`}${i < items.length - 1 ? '<span class="sep">&gt;</span>' : ''}`)
+    .join('')}</nav>`;
+}
+
+function pdpCrumbItems(p, cats) {
+  const idx = catNameIndex(cats);
+  const names = (p.cn || []).filter(Boolean);
+  const items = [{ label: 'Home', href: '/' }];
+  names.forEach((n, i) => {
+    const code = idx.get(n);
+    const last = i === names.length - 1;
+    items.push({
+      label: n,
+      href: last ? null : code ? '/c/' + encodeURIComponent(code) : '/search?q=' + encodeURIComponent(n),
+    });
+  });
+  return items;
+}
+
+function fieldsHTML(fields) {
+  let out = '';
+  for (const f of fields || []) {
+    if (!f.values || !f.values.length) continue;
+    if (f.name === 'Description') { out += `<p>${esc(f.values[0])}</p>`; continue; }
+    if (f.type === 'BULLETED_LIST') {
+      out += `<h4>${esc(f.name)}</h4><ul>${f.values.map((v) => `<li>${esc(v)}</li>`).join('')}</ul>`;
+    } else if (f.type === 'COMMA_SEPARATED_LIST') {
+      out += `<h4>${esc(f.name)}</h4><p>${f.values.map(esc).join(', ')}</p>`;
+    } else {
+      out += `<h4>${esc(f.name)}</h4><p>${esc(f.values.join(' '))}</p>`;
+    }
+  }
+  return out || '<p>No further product information available.</p>';
+}
+
+function nutritionHTML(rows, servingSize) {
+  if (!rows || !rows.length) return '<p>Nutritional information is printed on the packaging.</p>';
+  const head = servingSize ? `Per serving (${servingSize})` : 'Per serving';
+  return `<table class="nut"><thead><tr><th></th><th>Per 100 g</th><th>${esc(head)}</th></tr></thead><tbody>${rows
+    .map((r) => `<tr><th>${esc(r.name)}</th><td>${esc(r.per100 || '—')}</td><td>${esc(r.perServing || '—')}</td></tr>`)
+    .join('')}</tbody></table>`;
+}
+
 export async function product(code, query) {
   const cats = await getCategories();
   const found = await getProduct(code);
@@ -334,11 +397,7 @@ export async function product(code, query) {
 
   const html = `
   <main id="main" class="container">
-    ${breadcrumbs([
-      { label: 'Home', href: '/' },
-      ...(p.cn || []).slice(0, 3).map((n) => ({ label: n, href: '/search?q=' + encodeURIComponent(n) })),
-      { label: p.n },
-    ])}
+    ${crumbBar(pdpCrumbItems(p, cats))}
     <div class="pdp">
       <div class="pdp-gallery">
         <div class="pdp-thumbs" id="thumbs">
@@ -354,11 +413,19 @@ export async function product(code, query) {
         <div class="pdp-brand">${esc(brand)}</div>
         <h1>${esc(p.n)}</h1>
         ${p.rc ? `<div class="pdp-rate"><span class="stars">${stars(p.r)}</span> <b>${(p.r || 0).toFixed(1)}</b> <a href="#reviews" style="color:#003359;text-decoration:underline">${p.rc} reviews</a></div>` : `<div class="pdp-rate">No reviews yet — be the first to review</div>`}
-        <div class="pdp-price">
-          <span class="now">${money(p.pv)}</span>
-          ${p.ov > p.pv ? `<span class="was">${money(p.ov)}</span><span style="color:#0a7d43;font-weight:700">Save ${money(p.ov - p.pv)}</span>` : ''}
-        </div>
-        ${(p.pm || []).length ? `<div class="pdp-promos">${p.pm.map((x) => `<div class="p">${esc(x.t)}${x.e ? ` · ends ${esc(x.e)}` : ''}</div>`).join('')}</div>` : ''}
+        ${(() => {
+          const deal = promoPriceOf(p);
+          const nowP = deal ? deal.value : p.pv;
+          const wasP = deal ? p.pv : p.ov;
+          return `
+          ${deal && deal.smart ? `<span class="badge" style="display:inline-block;margin:2px 0 8px">SMART SHOPPER</span>` : ''}
+          <div class="pdp-price">
+            <span class="now">${money(nowP)}</span>
+            ${wasP > nowP ? `<span class="was">${money(wasP)}</span><span style="color:#0a7d43;font-weight:700">Save ${money(wasP - nowP)}</span>` : ''}
+          </div>
+          ${deal ? `<div class="pdp-promos"><div class="p">Smart Shopper price ${money(deal.value)}${deal.ends ? ` · valid until ${esc(deal.ends)}` : ''}</div></div>` : ''}
+          ${!deal && (p.pm || []).length ? `<div class="pdp-promos">${p.pm.map((x) => `<div class="p">${esc(x.t)}${x.e ? ` · ends ${esc(x.e)}` : ''}</div>`).join('')}</div>` : ''}`;
+        })()}
         ${p.sl >= 0 && p.sl <= 15 ? `<div class="stock-meter" style="max-width:320px"><div class="bar"><i style="width:${Math.min(100, p.sl * 7)}%"></i></div><small>Hurry — only ${p.sl} left in stock</small></div>` : `<div style="color:#0a7d43;font-weight:700;font-size:13px;margin:6px 0 14px">✔ In stock · free delivery</div>`}
         <div class="pdp-buy">
           <div class="qty">
@@ -384,23 +451,22 @@ export async function product(code, query) {
 
       <div class="pdp-sections">
         <div class="acc">
-          <button type="button" data-acc>Description <span>▾</span></button>
-          <div class="panel">
+          <button type="button" data-acc>Product Info <span>▾</span></button>
+          <div class="panel" id="pdp-info">
             <p>${esc(p.d || p.n + ' — available online at Pick n Pay with free delivery and Click & Collect.')}</p>
-            <h4>Product information</h4>
-            <p>SKU: ${esc(p.c)}${p.un ? ` · Unit: ${esc(p.un)}` : ''}${p.wt ? ` · Weight: ${esc(p.wt)}` : ''}</p>
-            <h4>Categories</h4>
-            <p>${(p.cn || []).map((n) => `<a href="/search?q=${encodeURIComponent(n)}" style="color:#003359;text-decoration:underline">${esc(n)}</a>`).join(' › ')}</p>
-            <h4>Delivery &amp; returns</h4>
-            <p>${SHIPPING.pdpLine} Same-day delivery where slots are available, or Click &amp; Collect in 2 hours — all free, no minimum spend. Not what you expected? Return it within 7 days — see our <a href="/terms/returns-policy" style="color:#003359;text-decoration:underline">Refunds and Returns policy</a> and the full <a href="${SHIPPING.policyUrl}" style="color:#003359;text-decoration:underline">Delivery &amp; Shipping Policy</a>.</p>
+            <h4>SKU</h4><p>${esc(p.c)}</p>
+            <p class="muted" id="pdp-loading">Loading full product information…</p>
+            <div class="pdp-delivery">
+              <h4>Delivery &amp; returns</h4>
+              <p>${SHIPPING.pdpLine} Same-day delivery where slots are available, or Click &amp; Collect in 2 hours — all free, no minimum spend. Not what you expected? Return it within 7 days — see our <a href="/terms/returns-policy" style="color:#003359;text-decoration:underline">Refunds and Returns policy</a> and the full <a href="${SHIPPING.policyUrl}" style="color:#003359;text-decoration:underline">Delivery &amp; Shipping Policy</a>.</p>
+            </div>
           </div>
         </div>
 
         <div class="acc">
-          <button type="button" data-acc>Nutritional &amp; storage <span>▾</span></button>
-          <div class="panel" hidden>
-            <p>Store in a cool, dry place. Once opened, keep refrigerated and use within the recommended period shown on the pack.</p>
-            <p>Nutritional information is printed on the packaging. For allergen advice, check the label before use.</p>
+          <button type="button" data-acc>Nutritional Info <span>▾</span></button>
+          <div class="panel" id="pdp-nutrition">
+            <p class="muted">Loading nutritional information…</p>
           </div>
         </div>
 
@@ -463,6 +529,38 @@ export async function product(code, query) {
       const v = Math.max(1, Math.min(Number(qty.max || 99), Number(qty.value || 1)));
       qty.value = v;
     });
+
+    /* 原站详情：面包屑分类码、Product Info 全字段、营养表（走 Pages Function 代取） */
+    fetch('/api/product?code=' + encodeURIComponent(p.c))
+      .then((r) => r.json())
+      .then((d) => {
+        const loading = document.getElementById('pdp-loading');
+        if (!d || !d.ok) {
+          loading?.remove();
+          const nut = document.getElementById('pdp-nutrition');
+          if (nut && nut.querySelector('.muted')) nut.innerHTML = nutritionHTML(null, '');
+          return;
+        }
+        if (d.breadcrumb && d.breadcrumb.length) {
+          const nav = document.getElementById('pdp-crumbs');
+          const items = [
+            { label: 'Home', href: '/' },
+            ...d.breadcrumb.map((c, i) => ({
+              label: c.name,
+              href: i === d.breadcrumb.length - 1 ? null : '/c/' + encodeURIComponent(c.code),
+            })),
+          ];
+          if (nav) nav.outerHTML = crumbBar(items);
+        }
+        const info = document.getElementById('pdp-info');
+        if (info) {
+          const delivery = info.querySelector('.pdp-delivery');
+          info.innerHTML = fieldsHTML(d.fields) + (delivery ? delivery.outerHTML : '');
+        }
+        const nut = document.getElementById('pdp-nutrition');
+        if (nut) nut.innerHTML = nutritionHTML(d.nutrition, d.servingSize);
+      })
+      .catch(() => document.getElementById('pdp-loading')?.remove());
   };
   return { html, cats, mount };
 }

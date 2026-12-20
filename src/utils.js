@@ -18,6 +18,21 @@ export function cents(v) {
   return Math.round(Number(v || 0) * 100);
 }
 
+/** 促销价：原站把 Smart Shopper 价放在促销文案里（如 "R54.99"） */
+export function promoPriceOf(p) {
+  for (const x of (p && p.pm) || []) {
+    const m = String(x.t || '').trim().match(/^R\s?(\d[\d\s,.]*)$/);
+    if (!m) continue;
+    const v = Number(m[1].replace(/[\s,]/g, ''));
+    if (Number.isFinite(v) && v > 0 && (!p.pv || v < p.pv)) {
+      return { value: v, label: x.t.trim(), ends: x.e || '', smart: /SMART/i.test(x.d || '') };
+    }
+  }
+  return null;
+}
+
+export const effPrice = (p) => promoPriceOf(p)?.value ?? Number((p && p.pv) || 0);
+
 export function stars(rating) {
   const r = Math.round(Number(rating || 0) * 2) / 2;
   const full = Math.floor(r);

@@ -232,6 +232,23 @@ h3 { font-size: 16px; font-weight: 600; }
 .crumbs { display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; color: var(--muted); padding: 16px 0 6px; }
 .crumbs a:hover { color: var(--navy); text-decoration: underline; }
 .crumbs span.sep { color: #bbb; }
+/* 详情页面包屑：单行、可横滑（原站手机端也是这样截断） */
+.pdp-crumbs {
+  flex-wrap: nowrap; white-space: nowrap; overflow-x: auto; scrollbar-width: none;
+  gap: 8px; font-size: 13.5px;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
+}
+.pdp-crumbs::-webkit-scrollbar { display: none; }
+.pdp-crumbs a, .pdp-crumbs span { flex: 0 0 auto; }
+.nut { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 6px; }
+.nut th, .nut td { border: 1px solid var(--line); padding: 9px 10px; text-align: left; }
+.nut thead th { background: #f2f5f7; font-size: 12.5px; color: var(--ink); font-weight: 700; }
+.nut tbody th { font-weight: 600; color: var(--ink); }
+.nut td { color: var(--text); white-space: nowrap; }
+.nut td:last-child, .nut td:nth-child(2) { text-align: right; }
+.nut thead th:nth-child(2), .nut thead th:nth-child(3) { text-align: right; }
+.muted { color: #8a8a8a; }
 
 /* ---------- listing page ---------- */
 .listing { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 24px; padding: 8px 0 40px; }

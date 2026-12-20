@@ -1,4 +1,4 @@
-import { money, stars, esc, productUrl, imgUrl } from './utils.js';
+import { money, stars, esc, productUrl, imgUrl, promoPriceOf } from './utils.js';
 import { cart } from './cart.js';
 import { auth } from './auth.js';
 
@@ -176,8 +176,12 @@ export function footerHTML() {
 export function cardHTML(p, opts = {}) {
   const qty = cart.qtyOf(p.c) || opts.qty || 0;
   const promo = (p.pm || [])[0];
+  const deal = promoPriceOf(p);
+  const now = deal ? deal.value : p.pv;
+  const was = deal ? p.pv : p.ov;
   const badges = [];
-  if (p.pt === 'PROMOTION' && p.sv > 0) badges.push('<span class="badge save">SAVE</span>');
+  if ((deal || p.pt === 'PROMOTION') && (was > now || p.sv > 0)) badges.push('<span class="badge save">SAVE</span>');
+  if (deal && deal.smart && !badges.some((x) => x.includes('SHOPPER'))) badges.push('<span class="badge">SMART SHOPPER</span>');
   for (const b of p.bg || []) {
     const t = String(b).toUpperCase();
     if (/SMART|SHOPPER/.test(t) && !badges.some((x) => x.includes('SHOPPER'))) badges.push('<span class="badge">SMART SHOPPER</span>');
@@ -195,9 +199,9 @@ export function cardHTML(p, opts = {}) {
     ${promo ? `<div class="card-promo">${esc(promo.t)}</div>` : ''}
     <a class="card-name" href="${esc(href)}">${esc(p.n)}</a>
     <div class="card-price">
-      <span class="now">${money(p.pv)}</span>
-      ${p.ov > p.pv ? `<span class="was">${money(p.ov)}</span>` : ''}
-      ${p.ov > p.pv ? `<span class="save-txt">Save ${money(p.ov - p.pv)}</span>` : ''}
+      <span class="now">${money(now)}</span>
+      ${was > now ? `<span class="was">${money(was)}</span>` : ''}
+      ${was > now ? `<span class="save-txt">Save ${money(was - now)}</span>` : ''}
     </div>
     ${p.rc ? `<div class="card-rating"><span class="stars">${stars(p.r)}</span><span>${(p.r || 0).toFixed(1)} (${p.rc})</span></div>` : ''}
     ${lowStock ? `<div class="stock-meter"><div class="bar"><i style="width:${Math.min(100, p.sl * 10)}%"></i></div><small>Only ${p.sl} left in stock</small></div>` : ''}
