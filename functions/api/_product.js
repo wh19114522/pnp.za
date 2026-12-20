@@ -44,6 +44,12 @@ export function normalizeProduct(p) {
     nutrition,
     servingSize,
     images: galleryImages(p),
+    promotions: (p.potentialPromotions || []).map((x) => ({
+      text: x.promotionTextMessage || '',
+      type: x.promotionDisplayType || '',
+      start: x.startDate || '',
+      end: x.endDate || '',
+    })),
   };
 }
 

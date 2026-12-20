@@ -82,7 +82,7 @@ export function findNode(tops, code) {
   return null;
 }
 
-/** 全站搜索：索引懒加载 */
+/** 全站搜索：索引懒加载；limit=0 返回全部命中（用于统计总数） */
 export async function searchProducts(q, limit = 60) {
   const idx = await getSearchIndex();
   const needle = String(q || '').trim().toLowerCase();
@@ -101,12 +101,13 @@ export async function searchProducts(q, limit = 60) {
     if (score > 0) hits.push([score, row]);
   }
   hits.sort((a, b) => b[0] - a[0]);
-  return hits.slice(0, limit).map(([, row]) => ({
+  const rows = (limit > 0 ? hits.slice(0, limit) : hits).map(([, row]) => ({
     c: row[0], n: row[1], slug: row[2],
     pv: row[3] / 100, ov: row[4] / 100, r: row[5], rc: row[6],
     im: { t: CDN + row[7], p: CDN + row[7] },
     pt: row[8] ? 'PROMOTION' : 'SELLING',
   }));
+  return rows;
 }
 
 export function clearCache() {

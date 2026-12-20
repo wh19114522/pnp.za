@@ -418,16 +418,18 @@ export async function product(code, query) {
         ${p.rc ? `<div class="pdp-rate"><span class="stars">${stars(p.r)}</span> <b>${(p.r || 0).toFixed(1)}</b> <a href="#reviews" style="color:#003359;text-decoration:underline">${p.rc} reviews</a></div>` : `<div class="pdp-rate">No reviews yet — be the first to review</div>`}
         ${(() => {
           const deal = promoPriceOf(p);
-          const nowP = deal ? deal.value : p.pv;
-          const wasP = deal ? p.pv : p.ov;
           return `
-          ${deal && deal.smart ? `<span class="badge" style="display:inline-block;margin:2px 0 8px">SMART SHOPPER</span>` : ''}
-          <div class="pdp-price">
-            <span class="now">${money(nowP)}</span>
-            ${wasP > nowP ? `<span class="was">${money(wasP)}</span><span style="color:#0a7d43;font-weight:700">Save ${money(wasP - nowP)}</span>` : ''}
-          </div>
-          ${deal ? `<div class="pdp-promos"><div class="p">Smart Shopper price ${money(deal.value)}${deal.ends ? ` · valid until ${esc(deal.ends)}` : ''}</div></div>` : ''}
-          ${!deal && (p.pm || []).length ? `<div class="pdp-promos">${p.pm.map((x) => `<div class="p">${esc(x.t)}${x.e ? ` · ends ${esc(x.e)}` : ''}</div>`).join('')}</div>` : ''}`;
+          <div id="pdp-price-block">
+            ${deal ? `<ul class="pdp-badges"><li>SMART SHOPPER</li></ul>
+            <div class="pdp-promo">
+              <a class="pdp-promo-price" id="pdp-promo-price" href="/online-specials">${money(deal.value)}</a>
+              <div class="pdp-period" id="pdp-period">${deal.ends ? `Valid until ${esc(deal.ends)}` : ''}</div>
+            </div>` : ''}
+            <div class="pdp-price">
+              <span class="price">${money(p.pv)}</span>
+              ${!deal && p.ov > p.pv ? `<span class="was">${money(p.ov)}</span>` : ''}
+            </div>
+          </div>`;
         })()}
         ${p.sl >= 0 && p.sl <= 15 ? `<div class="stock-meter" style="max-width:320px"><div class="bar"><i style="width:${Math.min(100, p.sl * 7)}%"></i></div><small>Hurry — only ${p.sl} left in stock</small></div>` : `<div style="color:#0a7d43;font-weight:700;font-size:13px;margin:6px 0 14px">✔ In stock · free delivery</div>`}
         <div class="pdp-buy">
@@ -560,6 +562,29 @@ export async function product(code, query) {
           const delivery = info.querySelector('.pdp-delivery');
           info.innerHTML = fieldsHTML(d.fields) + (delivery ? delivery.outerHTML : '');
         }
+
+        /* 促销有效期：原站文案 "Valid from Monday, 14 December 2026 until Sunday, 27 December 2026" */
+        const promo = (d.promotions || []).find((x) => /SMART/i.test(x.type) && /R\s?\d/.test(x.text)) || (d.promotions || [])[0];
+        if (promo) {
+          const fmt = (iso) => {
+            try {
+              return new Date(iso).toLocaleDateString('en-ZA', {
+                weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+                timeZone: 'Africa/Johannesburg',
+              });
+            } catch {
+              return '';
+            }
+          };
+          const start = fmt(promo.start);
+          const end = fmt(promo.end);
+          const period = document.getElementById('pdp-period');
+          if (period && (start || end)) {
+            period.textContent = start ? `Valid from ${start} until ${end}` : `Valid until ${end}`;
+          }
+          const pe = document.getElementById('pdp-promo-price');
+          if (pe && /^R\s?\d/.test(String(promo.text || '').trim())) pe.textContent = String(promo.text).trim();
+        }
         const nut = document.getElementById('pdp-nutrition');
         if (nut) nut.innerHTML = nutritionHTML(d.nutrition, d.servingSize);
 
@@ -591,80 +616,115 @@ export async function product(code, query) {
 }
 
 /* ================= search ================= */
+const PRICE_RANGES = [
+  { id: '0-25', label: 'Under R25', test: (v) => v < 25 },
+  { id: '25-50', label: 'R25 – R50', test: (v) => v >= 25 && v < 50 },
+  { id: '50-100', label: 'R50 – R100', test: (v) => v >= 50 && v < 100 },
+  { id: '100-200', label: 'R100 – R200', test: (v) => v >= 100 && v < 200 },
+  { id: '200-', label: 'R200 and above', test: (v) => v >= 200 },
+];
+
 export async function search(query) {
   const cats = await getCategories();
   const q = (query.get('q') || '').trim();
   const page = Number(query.get('page') || 1);
   const sort = query.get('sort') || 'relevance';
   const facet = query.get('cat') || '';
+  const priceId = query.get('price') || '';
+  const promoOnly = query.get('promo') === '1';
+  const filtersOpen = !!(facet || priceId || promoOnly);
 
-  const list = q ? await searchProducts(q, 400) : [];
-  register(list);
-  const withCat = facet ? list.filter((p) => p.slug === facet) : list;
-  const sorted = sortList(withCat, sort);
-  const { items, page: cur, total } = pageSlice(sorted, page, 48);
+  const all = q ? await searchProducts(q, 0) : [];
+  register(all);
 
-  const facets = {};
-  for (const p of list) facets[p.slug] = (facets[p.slug] || 0) + 1;
-  const makeHref = (n) => {
+  const deptCounts = {};
+  for (const p of all) deptCounts[p.slug] = (deptCounts[p.slug] || 0) + 1;
+  const range = PRICE_RANGES.find((r) => r.id === priceId) || null;
+  const deptName = (slug) => cats.tops.find((t) => t.code === slug)?.name || slug;
+
+  let list = all;
+  if (facet) list = list.filter((p) => p.slug === facet);
+  if (range) list = list.filter((p) => range.test(p.pv));
+  if (promoOnly) list = list.filter((p) => p.pt === 'PROMOTION');
+
+  const total = list.length;
+  const sorted = sortList(list, sort);
+  const { items, page: cur, total: totalPages } = pageSlice(sorted, page, 48);
+
+  const mk = (over) => {
     const p = new URLSearchParams(query);
-    p.set('page', n);
+    for (const [k, v] of Object.entries(over)) { if (v === null || v === '' || v === false) p.delete(k); else p.set(k, v); }
+    p.delete('page');
     return '/search?' + p.toString();
   };
+  const makeHref = (n) => { const p = new URLSearchParams(query); p.set('page', n); return '/search?' + p.toString(); };
+
+  const chips = [];
+  if (facet) chips.push(`<a class="chip" href="${esc(mk({ cat: null }))}">${esc(deptName(facet))} <i>✕</i></a>`);
+  if (range) chips.push(`<a class="chip" href="${esc(mk({ price: null }))}">${esc(range.label)} <i>✕</i></a>`);
+  if (promoOnly) chips.push(`<a class="chip" href="${esc(mk({ promo: null }))}">On promotion <i>✕</i></a>`);
+
+  const deptRows = Object.entries(deptCounts).sort((a, b) => b[1] - a[1]).slice(0, 10);
+  const promoCount = all.filter((p) => p.pt === 'PROMOTION').length;
 
   const html = `
   <main id="main" class="container">
-    ${breadcrumbs([{ label: 'Home', href: '/' }, { label: 'Search results' }])}
-    <div class="listing">
-      <div class="filters">
-        <h3>Departments</h3>
-        <ul>
-          <li><a class="${!facet ? 'on' : ''}" href="/search?${(() => { const p = new URLSearchParams(query); p.delete('cat'); return p.toString(); })()}">All departments <small>${list.length}</small></a></li>
-          ${Object.entries(facets)
-            .sort((a, b) => b[1] - a[1])
-            .slice(0, 14)
-            .map(([slug, n]) => {
-              const p = new URLSearchParams(query);
-              p.set('cat', slug);
-              p.delete('page');
-              const label = cats.tops.find((t) => t.code === slug)?.name || slug;
-              return `<li><a class="${facet === slug ? 'on' : ''}" href="/search?${p.toString()}">${esc(label)} <small>${n}</small></a></li>`;
-            })
+    ${breadcrumbs([{ label: 'Home', href: '/' }, { label: q ? 'Results for "' + q + '"' : 'Search' }])}
+    <h1 class="search-title">${q ? `Results for "${esc(q)}" (${total})` : 'Search'}</h1>
+
+    <div class="search-tools">
+      <button class="filter-by" type="button" id="filter-toggle" aria-expanded="${filtersOpen ? 'true' : 'false'}">
+        Filter by${chips.length ? ` (${chips.length})` : ''} <span aria-hidden="true">▾</span>
+      </button>
+      <div class="chips">${chips.join('')}</div>
+      <label class="sort-wrap">Sort by:
+        <select id="sort" aria-label="Sort by">
+          ${[['relevance', 'Best Match'], ['price-asc', 'Price: low to high'], ['price-desc', 'Price: high to low'], ['rating', 'Customer rating'], ['name', 'Name A–Z']]
+            .map(([v, l]) => `<option value="${v}" ${sort === v ? 'selected' : ''}>${l}</option>`)
             .join('')}
+        </select>
+      </label>
+    </div>
+
+    <div class="facet-panel" id="facet-panel" ${filtersOpen ? '' : 'hidden'}>
+      <div class="facet">
+        <h3>Department</h3>
+        <ul>
+          <li><a class="${!facet ? 'on' : ''}" href="${esc(mk({ cat: null }))}">All departments <span>${all.length}</span></a></li>
+          ${deptRows.map(([slug, n]) => `<li><a class="${facet === slug ? 'on' : ''}" href="${esc(mk({ cat: slug }))}">${esc(deptName(slug))} <span>${n}</span></a></li>`).join('')}
         </ul>
       </div>
-      <div>
-        <div class="listing-head">
-          <div>
-            <h1>${q ? `Results for “${esc(q)}”` : 'Search'}</h1>
-            <div class="meta">${list.length} product${list.length === 1 ? '' : 's'} found</div>
-          </div>
-          <div class="listing-tools">
-            <select class="sort" id="sort">
-              ${[
-                ['relevance', 'Relevance'],
-                ['price-asc', 'Price: low to high'],
-                ['price-desc', 'Price: high to low'],
-                ['rating', 'Customer rating'],
-                ['name', 'Name A–Z'],
-              ]
-                .map(([v, l]) => `<option value="${v}" ${sort === v ? 'selected' : ''}>${l}</option>`)
-                .join('')}
-            </select>
-          </div>
-        </div>
-        ${items.length ? `<div class="grid">${items.map((p) => cardHTML(p)).join('')}</div>` : `<div class="empty">No products match “${esc(q)}”. Try “milk”, “chicken”, “bread” or “cola”.</div>`}
-        ${pagerHTML(cur, total, makeHref)}
+      <div class="facet">
+        <h3>Price</h3>
+        <ul>
+          <li><a class="${!range ? 'on' : ''}" href="${esc(mk({ price: null }))}">Any price <span>${all.length}</span></a></li>
+          ${PRICE_RANGES.map((r) => {
+            const n = all.filter((p) => r.test(p.pv)).length;
+            return n ? `<li><a class="${priceId === r.id ? 'on' : ''}" href="${esc(mk({ price: r.id }))}">${esc(r.label)} <span>${n}</span></a></li>` : '';
+          }).join('')}
+        </ul>
+      </div>
+      <div class="facet">
+        <h3>Offers</h3>
+        <ul>
+          <li><a class="${promoOnly ? 'on' : ''}" href="${esc(mk({ promo: promoOnly ? null : '1' }))}">On promotion <span>${promoCount}</span></a></li>
+        </ul>
       </div>
     </div>
+
+    ${items.length ? `<div class="grid">${items.map((p) => cardHTML(p)).join('')}</div>` : `<div class="empty">No products match "${esc(q)}". Try "milk", "chicken", "bread" or "cola".</div>`}
+    ${pagerHTML(cur, totalPages, makeHref)}
   </main>`;
 
   const mount = () => {
     document.getElementById('sort')?.addEventListener('change', (e) => {
-      const p = new URLSearchParams(location.search);
-      p.set('sort', e.target.value);
-      p.delete('page');
-      location.href = '/search?' + p.toString();
+      location.href = mk({ sort: e.target.value });
+    });
+    document.getElementById('filter-toggle')?.addEventListener('click', () => {
+      const panel = document.getElementById('facet-panel');
+      if (!panel) return;
+      panel.hidden = !panel.hidden;
+      document.getElementById('filter-toggle')?.setAttribute('aria-expanded', panel.hidden ? 'false' : 'true');
     });
   };
   return { html, cats, mount };

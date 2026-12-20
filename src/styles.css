@@ -283,6 +283,13 @@ select.sort, .filters input[type="search"] { border: 1px solid var(--line-strong
 .pdp-price { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 12px 0 6px; }
 .pdp-price .now { font-size: 24px; color: var(--red); font-weight: 600; }
 .pdp-price .was { font-size: 16px; color: var(--muted); text-decoration: line-through; }
+/* 原站 PDP：SMART SHOPPER 角标 + 16px 红色促销价 + 有效期 + 24px 常规价 */
+.pdp-badges { list-style: none; margin: 2px 0 8px; padding: 0; display: flex; gap: 6px; }
+.pdp-badges li { background: var(--navy); color: #fff; font-size: 11px; font-weight: 800; letter-spacing: .04em; padding: 4px 9px; border-radius: 3px; text-transform: uppercase; }
+.pdp-promo { margin-bottom: 8px; }
+.pdp-promo-price { color: var(--red); font-size: 16px; font-weight: 600; text-decoration: none; }
+.pdp-period { color: var(--muted); font-size: 12.5px; margin-top: 3px; }
+.pdp-price .price { font-size: 24px; font-weight: 600; color: #2b2b2b; }
 .pdp-promos { display: grid; gap: 6px; margin: 12px 0; }
 .pdp-promos .p { background: #eef4f8; border-left: 3px solid var(--navy); padding: 8px 10px; border-radius: 0 6px 6px 0; font-size: 13px; font-weight: 600; color: var(--navy); }
 .pdp-buy { display: flex; align-items: center; gap: 12px; margin: 18px 0; flex-wrap: wrap; }
@@ -415,6 +422,29 @@ select.sort, .filters input[type="search"] { border: 1px solid var(--line-strong
 /* ---------- skeleton ---------- */
 .sk { background: linear-gradient(90deg, #eee 25%, #f6f6f6 37%, #eee 63%); background-size: 400% 100%; animation: sk 1.4s ease infinite; border-radius: 6px; }
 @keyframes sk { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
+
+/* ---------- 搜索页（对齐原站：Results for + Filter by + Sort by） ---------- */
+.search-title { font-size: 21px; font-weight: 600; color: #131313; margin: 12px 0 10px; }
+.search-tools { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; }
+.filter-by { border: 1px solid var(--line-strong); background: #fff; border-radius: 8px; padding: 9px 14px; font-size: 14px; font-weight: 600; color: var(--ink); cursor: pointer; }
+.filter-by[aria-expanded="true"] { border-color: var(--navy); color: var(--navy); }
+.sort-wrap { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink); }
+.sort-wrap select { border: 1px solid var(--line-strong); border-radius: 8px; padding: 8px 12px; font-size: 14px; background: #fff; color: var(--ink); }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip { display: inline-flex; align-items: center; gap: 6px; background: #eef4f8; border: 1px solid #cfe0ec; color: var(--navy); border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 600; }
+.chip i { font-style: normal; opacity: .7; }
+.facet-panel { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 18px; }
+.facet h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 0 0 8px; }
+.facet ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.facet li a { display: flex; justify-content: space-between; gap: 10px; padding: 6px 4px; font-size: 14px; color: var(--text); border-radius: 6px; }
+.facet li a:hover { background: #f4f8fb; }
+.facet li a.on { color: var(--navy); font-weight: 700; }
+.facet li a span { color: #999; font-size: 12.5px; }
+@media (max-width: 760px) {
+  .facet-panel { grid-template-columns: 1fr; gap: 12px; }
+  .search-tools { gap: 10px; }
+  .sort-wrap { margin-left: 0; }
+}
 
 /* =========================================================
    checkout page
