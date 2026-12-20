@@ -4,6 +4,7 @@ import { cart } from './cart.js';
 import { auth } from './auth.js';
 import * as pages from './pages.js';
 import { registry } from './pages.js';
+import { orderPage } from './orderView.js';
 import { track, loadPixelOnce } from './fb.js';
 import { money } from './utils.js';
 
@@ -23,6 +24,8 @@ function parseRoute() {
   if (path === '/account') return { name: 'account' };
   const c = path.match(/^\/c\/([^/]+)$/);
   if (c) return { name: 'category', code: decodeURIComponent(c[1]), query };
+  const o = path.match(/^\/order\/([^/]+)$/);
+  if (o) return { name: 'order', num: decodeURIComponent(o[1]) };
   const p = path.match(/^(?:\/.*?)?\/p\/([^/]+)$/);
   if (p) return { name: 'product', code: decodeURIComponent(p[1]), query };
   const t = path.match(/^\/terms\/([^/]+)$/);
@@ -44,6 +47,7 @@ async function render() {
     else if (route.name === 'account') page = await pages.account();
     else if (route.name === 'terms') page = await pages.terms(route.code);
     else if (route.name === 'notfound') page = await pages.notFound(decodeURI(location.pathname) + location.search);
+    else if (route.name === 'order') page = { html: orderPage(route.num) };
   } catch (err) {
     console.error(err);
     page = { html: `<main id="main" class="container"><div class="empty" style="margin:40px 0">Something went wrong loading this page. <a href="/">Back to home</a></div></main>` };
@@ -302,7 +306,7 @@ document.addEventListener('click', (e) => {
   if (!href.startsWith('/') || href.startsWith('//')) return;
   if (/^\/(bp|api|data|media|assets|src)\//.test(href)) return;
   if (/\.(json|svg|png|jpe?g|webp|css|js|html)$/i.test(href.split('?')[0])) return;
-  if (href.startsWith('/checkout') || href.startsWith('/order')) return; // 独立页
+  if (href.startsWith('/checkout')) return; // 独立页（带 connector，必须整页加载）
   e.preventDefault();
   history.pushState({}, '', href);
   render();

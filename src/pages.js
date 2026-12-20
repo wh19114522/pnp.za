@@ -859,8 +859,7 @@ export async function terms(code) {
   return { html, cats };
 }
 
-/* ================= 404 ================= */
-export async function notFound(path) {
+/* ================= 404 ================= */export async function notFound(path) {
   const cats = await getCategories();
   const tops = (cats.tops || []).slice(0, 12);
   const html = `

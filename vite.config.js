@@ -10,8 +10,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: resolve(process.cwd(), 'index.html'),
-        checkout: resolve(process.cwd(), 'checkout.html'),
-        order: resolve(process.cwd(), 'order.html'),
+        checkout: resolve(process.cwd(), 'checkout/index.html'),
       },
     },
   },
