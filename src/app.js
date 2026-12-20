@@ -196,11 +196,13 @@ function initHero() {
   const slides = document.querySelectorAll('.hero-slide');
   if (slides.length < 2) return;
   const dots = document.querySelectorAll('.hero-dot');
+  const counter = document.getElementById('hero-count');
   let i = 0;
   const show = (n) => {
     i = (n + slides.length) % slides.length;
     slides.forEach((s, k) => s.classList.toggle('on', k === i));
     dots.forEach((d, k) => d.classList.toggle('on', k === i));
+    if (counter) counter.textContent = i + 1 + ' / ' + slides.length;
   };
   clearInterval(window.__heroTimer);
   window.__heroTimer = setInterval(() => show(i + 1), 6000);

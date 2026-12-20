@@ -2,7 +2,7 @@ import { money, stars, esc, productUrl, imgUrl, reviewsFor, hash, codeOfPath } f
 import { cart } from './cart.js';
 import { auth, listOrders } from './auth.js';
 import { cardHTML, carouselHTML, breadcrumbs, toast } from './ui.js';
-import { getHome, getCategories, findNode, getChunk, getProduct, searchProducts, getSearchIndex, getRelated, getContent, getPMap } from './data.js';
+import { getHome, getHero, getCategories, findNode, getChunk, getProduct, searchProducts, getSearchIndex, getRelated, getContent, getPMap } from './data.js';
 import { SHIPPING } from './shipping.js';
 import { localPolicy } from './policies.js';
 
@@ -46,6 +46,21 @@ function pagerHTML(page, total, makeHref) {
   return `<div class="pager">${page > 1 ? `<button data-href="${esc(makeHref(page - 1))}">‹</button>` : ''}${parts.join('')}${page < total ? `<button data-href="${esc(makeHref(page + 1))}">›</button>` : ''}</div>`;
 }
 
+/** 原站 banner 链接可能指向本站没有的分类码：落到搜索/专题页，避免软 404 */
+function heroHref(link, cats) {
+  if (!link) return '/online-specials';
+  const clean = String(link).split('?')[0];
+  const m = clean.match(/^\/c\/([^/]+)/);
+  if (m) {
+    const code = decodeURIComponent(m[1]);
+    if (findNode(cats.tops, code)) return '/c/' + encodeURIComponent(code);
+    const words = code.replace(/[-_]?\d{3,}$/, '').replace(/[-_]+/g, ' ').trim();
+    return '/search?q=' + encodeURIComponent(words || code);
+  }
+  if (/^\/(search|online-specials|p\/|terms\/|cart|login|account|order\/)/.test(clean)) return clean;
+  return '/search?q=' + encodeURIComponent(clean.replace(/^\//, '').replace(/[-/]+/g, ' ').trim());
+}
+
 /* ================= home ================= */
 export async function home() {
   const [cats, homeData] = await Promise.all([getCategories(), getHome()]);
@@ -57,78 +72,61 @@ export async function home() {
   const deals = all.filter((p) => p.sv > 0).slice(0, 12);
   const aisles = cats.tops.slice(0, 12);
 
-  const html = `
-  <main id="main">
-    <div class="container hero">
-      <div class="hero-slider">
+  /* 首页大 banner：原站真实投放图（桌面/手机两套） */
+  const heroImgs = await getHero().catch(() => []);
+  const heroSlides = heroImgs.length
+    ? heroImgs
+        .map(
+          (h, i) => `
+        <section class="hero-slide ${i === 0 ? 'on' : ''}">
+          <a class="hero-banner hero-banner--image" href="${esc(heroHref(h.link, cats))}">
+            <picture>
+              <source media="(min-width: 761px)" srcset="${esc(h.d)}" />
+              <img src="${esc(h.m || h.d)}" alt="${esc(h.alt || 'Pick n Pay offer')}" ${i === 0 ? '' : 'loading="lazy"'} />
+            </picture>
+          </a>
+        </section>`
+        )
+        .join('')
+    : `
         <section class="hero-slide on">
           <div class="hero-banner">
             <div>
               <span class="kicker">Free delivery on every order</span>
               <h1>Groceries delivered today — or collect in 2 hours</h1>
               <p>Shop 26 000+ products at Pick n Pay prices. Every order is delivered free — no minimum spend — with same-day delivery slots and Click &amp; Collect at your nearest store.</p>
-              <div class="hero-perks">
-                <div class="perk">${SHIPPING.perk}<small>${SHIPPING.perkSub}</small></div>
-                <div class="perk">Same-day<small>Order before 12:00</small></div>
-                <div class="perk">Click &amp; Collect<small>Ready in 2 hours</small></div>
-              </div>
               <p style="margin-top:18px"><a class="cta" href="/online-specials">Shop this week's deals →</a></p>
             </div>
             <div class="hero-sticker"><div class="circle"><b>FREE</b><span>delivery</span></div></div>
           </div>
-        </section>
+        </section>`;
+  const slideCount = Math.max(1, heroImgs.length);
+  const dotButtons = Array.from(
+    { length: slideCount },
+    (_, i) => `<button class="hero-dot ${i === 0 ? 'on' : ''}" type="button" aria-label="Slide ${i + 1}"></button>`
+  ).join('');
 
-        <section class="hero-slide">
-          <a class="hero-banner hero-banner--deal" href="/online-specials">
-            <div>
-              <span class="kicker">Smart Shopper deals</span>
-              <h1>Save up to 30% on the weekly essentials</h1>
-              <p>Bread, milk, chicken, coffee and cleaning — all at Smart Shopper prices. Free delivery on every order, no minimum spend, with same-day slots included.</p>
-              <div class="hero-perks">
-                <div class="perk">Save up to 30%<small>This week only</small></div>
-                <div class="perk">Free delivery<small>On every order</small></div>
-                <div class="perk">Same-day<small>Order before 12:00</small></div>
-              </div>
-              <p style="margin-top:18px"><span class="cta">Shop the deals →</span></p>
-            </div>
-            <div class="hero-sticker">
-              ${
-                all[0] && all[0].im
-                  ? `<img class="hero-product" src="${esc(all[0].im.z || all[0].im.p)}" alt="${esc(all[0].n)}" />
-                     <div class="hero-price">${money(all[0].pv)}</div>`
-                  : `<div class="circle"><b>30%</b><span>off</span></div>`
-              }
-            </div>
-          </a>
-        </section>
-
-        <section class="hero-slide">
-          <a class="hero-banner hero-banner--collect" href="/c/fresh-fruit-and-vegetables-423144840">
-            <div>
-              <span class="kicker">Click &amp; Collect</span>
-              <h1>Order now, collect in 2 hours</h1>
-              <p>Pick a store, we pick and pack your basket, and you collect without queueing. Free delivery still available if you'd rather stay home.</p>
-              <div class="hero-perks">
-                <div class="perk">Ready in 2 hours<small>At your nearest store</small></div>
-                <div class="perk">No queueing<small>Collect &amp; go</small></div>
-                <div class="perk">Freshness promise<small>Packed by our team</small></div>
-              </div>
-              <p style="margin-top:18px"><span class="cta">Shop fresh produce →</span></p>
-            </div>
-            <div class="hero-sticker"><div class="circle"><b>2 hrs</b><span>collect</span></div></div>
-          </a>
-        </section>
-
-        <div class="hero-dots">
-          <button class="hero-dot on" type="button" aria-label="Slide 1"></button>
-          <button class="hero-dot" type="button" aria-label="Slide 2"></button>
-          <button class="hero-dot" type="button" aria-label="Slide 3"></button>
+  const html = `
+  <main id="main">
+    <div class="container hero">
+      <div class="hero-slider">
+        ${heroSlides}
+        <div class="hero-meta">
+          <div class="hero-dots">
+            ${dotButtons}
+          </div>
+          <span class="hero-count" id="hero-count">1 / ${slideCount}</span>
         </div>
+      </div>
+      <div class="perk-strip">
+        <div><b>${SHIPPING.perk}</b><small>${SHIPPING.perkSub}</small></div>
+        <div><b>Same-day delivery</b><small>Order before 12:00</small></div>
+        <div><b>Click &amp; Collect</b><small>Ready in 2 hours</small></div>
       </div>
     </div>
 
     <div class="container">
-      <section class="carousel-block">
+      <section class="carousel-block aisle-tiles">
         <div class="carousel-head"><h2>Shop by aisle</h2><a href="/c/pnpbase">All aisles ›</a></div>
         <div class="grid">
           ${aisles
@@ -144,11 +142,7 @@ export async function home() {
         </div>
       </section>
 
-      ${deals.length ? `
-      <section class="carousel-block">
-        <div class="carousel-head"><h2>Festive savings — this week only</h2><a href="/online-specials">Shop now ›</a></div>
-        <div class="grid">${deals.map((p) => cardHTML(p)).join('')}</div>
-      </section>` : ''}
+      ${deals.length ? carouselHTML({ title: 'Festive savings — this week only', linkName: 'Shop now', linkUrl: '/online-specials', products: deals }, 'deals') : ''}
 
       ${carousels.slice(0, 10).map((g, i) => carouselHTML(g, i)).join('')}
 

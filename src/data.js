@@ -18,6 +18,7 @@ async function getJSON(url) {
 }
 
 export const getCategories = () => getJSON('/data/categories.json');
+export const getHero = () => getJSON('/data/hero.json').catch(() => []);
 export async function getHome() {
   const data = await getJSON('/data/home.json');
   if (!data.__h) {

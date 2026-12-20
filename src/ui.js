@@ -24,34 +24,38 @@ export function headerHTML(cats, path) {
   </div>
   <header class="site-header">
     <div class="container header-main">
+      <button class="menu-btn" type="button" data-open-menu aria-label="Open menu">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span>
+      </button>
       <a class="logo" href="/" aria-label="Pick n Pay home">
         <img src="/media/pnp-logo.svg" alt="Pick n Pay" width="187" height="46" />
       </a>
       <div class="deliver">
-        <span>Delivery to:</span>
-        <b>Add address</b>
-        <span class="sub">Free delivery on every order</span>
-        <span class="sub">Slots available from: As early as today</span>
+        <div class="dcol"><span>Delivery to:</span><b>Add address</b></div>
+        <div class="dcol"><span>Slots available from:</span><b class="sub">As early as today</b></div>
+        <div class="dfree">🚚 Free delivery on every order — no minimum spend</div>
       </div>
       <form class="search-form" id="global-search" role="search" action="/search" method="get">
         <input id="search-input" type="search" name="q" placeholder="Search products or brands"
                autocomplete="off" aria-label="Search products" />
-        <button type="submit" aria-label="Search">🔍</button>
+        <button type="submit" aria-label="Search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.4"/><path d="M15.8 15.8 20.5 20.5"/></svg>
+        </button>
       </form>
       <div class="header-actions">
-        <a class="icon-btn" href="${user ? '/account' : '/login'}">
-          <span aria-hidden="true">👤</span>
+        <a class="icon-btn acct" href="${user ? '/account' : '/login'}">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.1-3.5 3.9-5.3 7-5.3s5.9 1.8 7 5.3"/></svg>
           <span class="lbl">${user ? 'Hi, ' + esc(user.name.split(' ')[0]) : 'Sign In / Register'}</span>
         </a>
-        <a class="icon-btn cart-btn" href="/cart">
-          <span aria-hidden="true">🛒</span>
+        <a class="icon-btn cart-btn" href="/cart" aria-label="Basket">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.3 10.9a2 2 0 0 0 2 1.6h8a2 2 0 0 0 2-1.5L21 8H6"/><circle cx="10" cy="20" r="1.3"/><circle cx="18" cy="20" r="1.3"/></svg>
           <span class="count" id="cart-count">${count}</span>
         </a>
       </div>
     </div>
     <div class="nav-row">
       <div class="container">
-        <button class="nav-btn aisles" id="open-aisles" aria-haspopup="dialog">Shop Aisles ▾</button>
+        <button class="nav-btn aisles" type="button" data-open-menu aria-haspopup="dialog">Shop Aisles ▾</button>
         ${navLink('/online-specials', 'Specials')}
         ${navLink('/online-specials', 'Catalogues')}
         ${navLink('/online-specials', 'Smart Shopper')}
@@ -69,12 +73,26 @@ export function headerHTML(cats, path) {
     </div>
   </header>
   <div class="drawer-backdrop" id="aisles-backdrop"></div>
-  <aside class="aisles-drawer" id="aisles-drawer" role="dialog" aria-label="Shop aisles" aria-modal="true">
+  <aside class="aisles-drawer" id="aisles-drawer" role="dialog" aria-label="Menu" aria-modal="true">
     <header>
-      <h2>Shop Aisles</h2>
+      <h2>Menu</h2>
       <button class="popup-close" id="close-aisles" aria-label="Close">✕</button>
     </header>
     <div class="body">
+      <div class="drawer-account">
+        ${user
+          ? `<div><b>Hi, ${esc(user.name)}</b><br /><a href="/account">My account</a> · <a href="/cart">Basket (${count})</a></div>`
+          : `<b>Welcome to Pick n Pay</b><br /><a href="/login">Sign in / Register</a> · <a href="/cart">Basket (${count})</a>`}
+      </div>
+      <div class="drawer-links">
+        <a href="/online-specials">Specials</a>
+        <a href="/online-specials">Catalogues</a>
+        <a href="/online-specials">Smart Shopper</a>
+        <a href="/c/ready-meals-and-desserts-423144840">Occasions</a>
+        <a href="/terms/delivery-policy">Delivery &amp; Shipping</a>
+        <a href="/terms/faqs">Help &amp; FAQs</a>
+      </div>
+      <div class="drawer-title">Shop Aisles</div>
       ${(cats.tops || [])
         .map(
           (t, i) => `
@@ -237,13 +255,19 @@ export function breadcrumbs(items) {
 
 /* ---------------- global wiring ---------------- */
 export function wireHeader() {
-  document.getElementById('open-aisles')?.addEventListener('click', () => {
-    document.getElementById('aisles-drawer').classList.add('open');
-    document.getElementById('aisles-backdrop').classList.add('open');
+  document.querySelectorAll('[data-open-menu]').forEach((b) => {
+    if (b.__wired) return;
+    b.__wired = true;
+    b.addEventListener('click', () => {
+      document.getElementById('aisles-drawer')?.classList.add('open');
+      document.getElementById('aisles-backdrop')?.classList.add('open');
+      document.body.style.overflow = 'hidden';
+    });
   });
   const closeAisles = () => {
-    document.getElementById('aisles-drawer').classList.remove('open');
-    document.getElementById('aisles-backdrop').classList.remove('open');
+    document.getElementById('aisles-drawer')?.classList.remove('open');
+    document.getElementById('aisles-backdrop')?.classList.remove('open');
+    document.body.style.overflow = '';
   };
   document.getElementById('close-aisles')?.addEventListener('click', closeAisles);
   document.getElementById('aisles-backdrop')?.addEventListener('click', closeAisles);

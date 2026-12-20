@@ -268,6 +268,32 @@ async function buildHome() {
   return list;
 }
 
+/* ---------------- 3.5 首页大 banner 轮播（原站真实图片） ---------------- */
+const HERO_BANNERS = [
+  'comp_0000O075', 'item_0000JKH4', 'item_0000JKH5', 'item_0000JKH6',
+  'item_0000JB87', 'item_0000JBZU', 'item_0000IO2N', 'item_0000IO32',
+  'item_0000IO34', 'item_0000IO36', 'item_0000JKH7', 'item_0000JKHD', 'item_0000JKHF',
+];
+
+async function buildHero() {
+  const url =
+    `${BASE}/cms/components?fields=DEFAULT&baseStore=${STORE}&currentPage=0&pageSize=40` +
+    `&componentIds=${encodeURIComponent(HERO_BANNERS.join(','))}&pageID=homepage&lang=en&curr=ZAR`;
+  const j = await req(url, { method: 'GET' });
+  const slides = [];
+  for (const c of (j && j.component) || []) {
+    const raw = JSON.stringify(c);
+    const imgs = [...new Set([...raw.matchAll(/https?:\/\/[^"\\ ]+?\.(?:png|jpe?g|webp)/gi)].map((m) => m[0]))];
+    if (!imgs.length) continue;
+    const desktop = imgs.find((u) => /desktop|web/i.test(u)) || imgs[0];
+    const mobile = imgs.find((u) => /mobi/i.test(u)) || imgs.find((u) => u !== desktop) || desktop;
+    const link = (raw.match(/"urlLink"\s*:\s*"([^"]*)"/) || [])[1] || '';
+    slides.push({ d: desktop, m: mobile, link: link.replace(/\\u0026/g, '&'), alt: c.name || '' });
+  }
+  console.log('[hero] slides:', slides.length);
+  return slides;
+}
+
 /* ---------------- 4. 条款/内容页 ---------------- */
 const CONTENT_PAGES = [
   ['ols-tncs', 'Terms and Conditions'],
@@ -334,6 +360,14 @@ async function buildContent(prev = []) {
 const t0 = Date.now();
 await fs.mkdir(OUT, { recursive: true });
 
+/* 只刷新首页 banner：HERO_ONLY=1 node scripts/crawl.mjs */
+if (process.env.HERO_ONLY) {
+  const hero = await buildHero();
+  await writeJson(path.join(OUT, 'hero.json'), hero);
+  console.log('hero-only done, slides:', hero.length);
+  process.exit(0);
+}
+
 /* 只刷新条款正文：CONTENT_ONLY=1 node scripts/crawl.mjs */
 if (process.env.CONTENT_ONLY) {
   let prev = [];
@@ -355,6 +389,9 @@ await writeJson(path.join(OUT, 'search-index.json'), searchEntries);
 
 const home = await buildHome();
 await writeJson(path.join(OUT, 'home.json'), { generatedAt: tree.generatedAt, carousels: home });
+
+const heroSlides = await buildHero();
+await writeJson(path.join(OUT, 'hero.json'), heroSlides);
 
 const content = await buildContent();
 await writeJson(path.join(OUT, 'content.json'), content);
