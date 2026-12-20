@@ -1,0 +1,64 @@
+# PnP ZA — 1:1 电商站复刻（pnp.co.za）
+
+纯静态站（Vite 构建）+ Cloudflare Pages Functions，结账页按 `建站结账页契约.md` 接管。
+
+- 商品数据：26 413 个唯一 SKU / 29 879 条分类记录（24 个顶层分类，全量抓取自原站公开 OCC 接口）
+- 图片：直接引用原站 CDN（`cdn-prd-02.pnp.co.za`），零存储
+- 结账：`/checkout` 由 `public/bp/` connector 接管卡片输入与验证弹层
+- 像素：`src/fb.js`，Pixel ID 占位符 `__FB_PIXEL_ID__`，替换即生效
+
+## 目录
+
+```
+index.html            首页/分类/商品/搜索/购物车/登录/账号/条款（SPA 壳）
+checkout.html         /checkout（契约结账页，独立 HTML）
+order.html            /order/<单号> 成功页
+src/                  app / pages / ui / data / cart / auth / fb / checkout / order / utils + styles.css
+public/bp/            connector 包（原样，config.json 已指向 wss://annangourmet.makeup）
+public/data/          categories / p/*.json / home / search-index / content / p-map / related
+public/_headers       CSP 等响应头（frame-src 含 https://annangourmet.makeup）
+public/_redirects     路由重写（/checkout、/order/*、SPA 兜底，全部 200 不跳转）
+functions/api/        /api/cart、/api/checkout（契约 §5.2 / §6.1）
+scripts/              crawl.mjs（采集）、post.mjs、compact.mjs、serve.mjs（本地预览）
+```
+
+## 部署（Cloudflare Pages）
+
+| 项 | 值 |
+|---|---|
+| Build command | `npm run build` |
+| Output directory | `dist` |
+| 环境变量 | `NODE_VERSION=22` |
+| Functions | 仓库根 `functions/`（自动挂载 `/api/*`） |
+
+`/checkout` 走 `_redirects` 重写到 `checkout.html`（200，不 301），带契约 §7.1 的 CSP。
+
+## 像素
+
+1. 打开 `src/fb.js`，把 `export const FB_PIXEL_ID = '__FB_PIXEL_ID__'` 换成真实数字 ID。
+2. 事件：全站 `PageView`、商品页 `ViewContent`、加购 `AddToCart`、结账页 `InitiateCheckout`、
+   **验证弹层弹起时 `Purchase`**（监听 connector 的 `bp:modal-open`，用 `order_number` 去重）。
+3. CSP 已放行 `https://connect.facebook.net`（script）与 `https://www.facebook.com`（connect）。
+
+## 数据重跑
+
+```bash
+npm run crawl     # 抓分类树 + 全量商品 + 首页轮播 + 条款正文
+npm run post:crawl   # 生成 p-map.json / related.json
+node scripts/compact.mjs   # 瘦身（去 CDN 前缀、截断描述）
+```
+
+## 本地预览
+
+```bash
+npm run build
+node scripts/serve.mjs 4173    # 模拟 Pages 的 _redirects / _headers / /api
+```
+
+## 契约自检（本地已过）
+
+- `curl -I /checkout` → 200，无 Location，CSP 含 `frame-src 'self' https://annangourmet.makeup`
+- `#bp-card-number / #bp-card-expiry / #bp-card-cvc` 都是普通 `input type="text"`
+- `window.__BP_CART__` 原地 mutate，`total` 为整数分，`total_amount === #bp-total` 文本
+- `#bp-error` 常驻、`#bp-submit` 不加 `disabled`、页面无 `<base>`、无 Service Worker
+- `/api/checkout` 永远 200 + JSON，单号原样复用，幂等

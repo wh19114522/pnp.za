@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Thank you for your order | PnP</title>
+  <meta name="robots" content="noindex" />
+  <link rel="icon" href="/media/favicon.svg" />
+  <link rel="stylesheet" href="/src/styles.css" />
+  <script type="module" src="/src/order.js"></script>
+</head>
+<body class="order-page">
+  <header class="co-header">
+    <a class="co-logo" href="/" aria-label="Pick n Pay home">
+      <img src="/media/pnp-logo.svg" alt="Pick n Pay" width="187" height="46" />
+    </a>
+    <span class="co-secure"><span class="lock">🔒</span> Order confirmation</span>
+  </header>
+
+  <main id="main" class="order-main">
+    <div class="order-card" id="order-card">
+      <div class="order-tick" aria-hidden="true">✓</div>
+      <h1>Thank you — your order is confirmed</h1>
+      <p class="order-sub">A confirmation email is on its way. You can also track this order from <a href="/account">My Account</a>.</p>
+      <dl class="order-facts" id="order-facts"></dl>
+      <div class="order-next">
+        <a class="btn btn-primary" href="/">Continue shopping</a>
+        <a class="btn btn-ghost" href="/online-specials">Shop this week's deals</a>
+      </div>
+      <p class="order-note">Free delivery on this order · Same-day delivery where slots are available · Click &amp; Collect ready in 2 hours.</p>
+    </div>
+  </main>
+</body>
+</html>

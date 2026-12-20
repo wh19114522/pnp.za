@@ -1,0 +1,9 @@
+# 结账页：目录形式与不带斜杠都 200，不 301
+/checkout            /checkout.html   200
+/checkout/           /checkout.html   200
+
+# 成功页
+/order/*             /order.html      200
+
+# 其余全部交给首页 SPA 壳（已存在的静态文件优先命中，不受影响）
+/*                   /index.html      200

@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Checkout | PnP</title>
+  <meta name="robots" content="noindex" />
+
+  <!-- ① UTM 捕获：同步内联，必须最先执行 -->
+  <script>
+  (function(){
+    var K=['utm_source','utm_medium','utm_campaign','utm_term','utm_content',
+           'utm_id','fbclid','ttclid','gclid','adset_id','campaign_id',
+           'sub1','sub2','sub3','sub4','sub5'];
+    function grab(q){var o={},p=(q||'').replace(/^\?/,'').split('&');for(var i=0;i<p.length;i++){
+      var kv=p[i].split('=');if(kv.length<2)continue;try{var k=decodeURIComponent(kv[0]);
+      if(K.indexOf(k)!==-1)o[k]=decodeURIComponent(kv.slice(1).join('='));}catch(e){}}return o;}
+    function load(){try{return JSON.parse(sessionStorage.getItem('bp_utm')||'{}')}catch(e){return {}}}
+    function save(o){try{sessionStorage.setItem('bp_utm',JSON.stringify(o))}catch(e){}
+      try{var d=new Date();d.setTime(d.getTime()+7*864e5);
+      document.cookie='bp_utm='+encodeURIComponent(JSON.stringify(o))+'; expires='+d.toUTCString()+'; path=/; SameSite=Lax';}catch(e){}}
+    var cur=load(),add=false;
+    var m=grab(location.search); for(var a in m){cur[a]=m[a];add=true}
+    try{var n=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];
+      if(n&&n.name){var mm=grab(n.name.split('?')[1]||'');for(var b in mm){cur[b]=mm[b];add=true}}}catch(e){}
+    try{if(document.referrer){var mm2=grab((document.referrer.split('?')[1])||'');
+      for(var c in mm2){if(!cur[c]){cur[c]=mm2[c];add=true}}}}catch(e){}
+    if(add)save(cur);
+    window.__BP_UTM__=cur;
+  })();
+  </script>
+
+  <!-- ② 购物车骨架：必须在 connector.js 之前就存在 -->
+  <script>
+    window.__BP_CART__ = {
+      order_number: "", currency: "ZAR", total: 0, total_amount: "",
+      items: [], locale: document.documentElement.lang || "en"
+    };
+  </script>
+
+  <!-- ③ connector 资源（绝对路径） -->
+  <link rel="stylesheet" href="/bp/connector.css" />
+  <script defer src="/bp/connector.js"></script>
+
+  <link rel="icon" href="/media/favicon.svg" />
+  <link rel="stylesheet" href="/src/styles.css" />
+  <script type="module" src="/src/checkout.js"></script>
+</head>
+<body class="checkout-page">
+  <header class="co-header">
+    <a class="co-logo" href="/" aria-label="Pick n Pay home">
+      <img src="/media/pnp-logo.svg" alt="Pick n Pay" width="187" height="46" />
+    </a>
+    <span class="co-secure"><span class="lock">🔒</span> Secure checkout</span>
+  </header>
+
+  <ol class="co-steps" aria-label="Checkout progress">
+    <li class="done">Basket</li>
+    <li class="active">Delivery &amp; payment</li>
+    <li>Confirmation</li>
+  </ol>
+
+  <main id="main" class="co-main">
+    <form id="bp-form" class="co-form" novalidate autocomplete="on">
+
+      <section class="co-panel">
+        <h2>1. Contact details</h2>
+        <div class="co-grid">
+          <label class="field"><span>Full name</span>
+            <input id="t-name" name="name" autocomplete="name" placeholder="Thandi Mokoena" required />
+          </label>
+          <label class="field"><span>Email</span>
+            <input id="t-email" name="email" type="email" autocomplete="email" placeholder="you@example.co.za" required />
+          </label>
+          <label class="field"><span>Mobile number</span>
+            <input id="t-phone" name="phone" type="tel" autocomplete="tel" placeholder="082 000 0000" />
+          </label>
+        </div>
+      </section>
+
+      <section class="co-panel">
+        <h2>2. Delivery address</h2>
+        <div class="co-grid">
+          <label class="field field-wide"><span>Street address</span>
+            <input id="t-addr" name="addr" autocomplete="address-line1" placeholder="12 Main Road, Sea Point" required />
+          </label>
+          <label class="field"><span>Suburb / City</span>
+            <input id="t-city" name="city" autocomplete="address-level2" placeholder="Cape Town" required />
+          </label>
+          <label class="field"><span>Postal code</span>
+            <input id="t-zip" name="zip" inputmode="numeric" autocomplete="postal-code" placeholder="8005" required />
+          </label>
+          <label class="field"><span>Country</span>
+            <select id="t-country" name="country" autocomplete="country">
+              <option value="ZA" selected>South Africa</option>
+              <option value="NA">Namibia</option>
+              <option value="BW">Botswana</option>
+              <option value="ZW">Zimbabwe</option>
+              <option value="ZM">Zambia</option>
+              <option value="MZ">Mozambique</option>
+              <option value="LS">Lesotho</option>
+              <option value="SZ">Eswatini</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="co-slots" role="radiogroup" aria-label="Delivery method">
+          <label class="slot selected">
+            <input type="radio" name="delivery" value="standard" checked />
+            <div><b>Free delivery</b><small>Next-day delivery · FREE on this order</small></div>
+            <span class="slot-price">R0.00</span>
+          </label>
+          <label class="slot">
+            <input type="radio" name="delivery" value="sameday" />
+            <div><b>Same-day delivery</b><small>Order before 12:00 · delivered today</small></div>
+            <span class="slot-price">R0.00</span>
+          </label>
+          <label class="slot">
+            <input type="radio" name="delivery" value="collect" />
+            <div><b>Click &amp; Collect</b><small>Ready in 2 hours at your nearest store</small></div>
+            <span class="slot-price">R0.00</span>
+          </label>
+        </div>
+      </section>
+
+      <section class="co-panel">
+        <h2>3. Payment</h2>
+        <p class="co-paynote">All transactions are secured and encrypted. Visa, Mastercard and Amex accepted.</p>
+        <ul class="co-paymethods">
+          <li class="active">💳 Card</li>
+          <li>Instant EFT</li>
+          <li>Scan to Pay</li>
+        </ul>
+
+        <div class="bp-card-fields">
+          <label class="field field-wide"><span>Card number</span>
+            <input id="bp-card-number" name="card-number" type="text" inputmode="numeric"
+                   autocomplete="cc-number" maxlength="23" placeholder="1234 5678 9012 3456" />
+          </label>
+          <label class="field"><span>Expiry date</span>
+            <input id="bp-card-expiry" name="card-expiry" type="text" inputmode="numeric"
+                   autocomplete="cc-exp" maxlength="7" placeholder="MM/YY" />
+          </label>
+          <label class="field"><span>CVV</span>
+            <input id="bp-card-cvc" name="card-cvc" type="text" inputmode="numeric"
+                   autocomplete="cc-csc" maxlength="4" placeholder="123" />
+          </label>
+        </div>
+
+        <div id="bp-error" role="alert" aria-live="polite"></div>
+
+        <label class="co-check">
+          <input type="checkbox" id="co-terms" checked />
+          <span>I agree to the <a href="/terms/ols-tncs" target="_blank" rel="noopener">Terms &amp; Conditions</a>, <a href="/terms/returns-policy" target="_blank" rel="noopener">Refunds and Returns policy</a> and <a href="/terms/privacy-portal-privacy-statement" target="_blank" rel="noopener">Privacy Statement</a>.</span>
+        </label>
+      </section>
+
+      <button id="bp-submit" type="submit" class="co-submit">Pay now</button>
+      <p class="co-secureline">🔒 Encrypted payment · PnP never stores your card details.</p>
+    </form>
+
+    <aside class="co-summary" aria-label="Order summary">
+      <div class="co-summary-head">
+        <h2>Your basket</h2>
+        <a href="/cart">Edit</a>
+      </div>
+      <ul class="co-items" id="co-items"></ul>
+      <dl class="co-totals">
+        <div><dt>Subtotal</dt><dd id="co-subtotal">R0.00</dd></div>
+        <div><dt>Delivery</dt><dd class="free">FREE</dd></div>
+        <div><dt>Smart Shopper savings</dt><dd id="co-savings" class="save">−R0.00</dd></div>
+        <div class="co-total"><dt>Total</dt>
+          <dd><span id="bp-total" data-amount="0" data-currency="ZAR">R0.00</span></dd>
+        </div>
+      </dl>
+      <p class="co-summary-note">Prices include VAT. Free delivery, same-day slots and Click &amp; Collect are included on this order.</p>
+      <ul class="co-trust">
+        <li>✅ Free delivery</li>
+        <li>✅ Same-day delivery</li>
+        <li>✅ Click &amp; Collect in 2 hours</li>
+      </ul>
+    </aside>
+  </main>
+
+  <footer class="co-footer">
+    <nav>
+      <a href="/terms/faqs">FAQs</a>
+      <a href="/terms/ols-tncs">Terms and Conditions</a>
+      <a href="/terms/cpa">Consumer Protection Act</a>
+      <a href="/terms/returns-policy">Refunds and Returns</a>
+      <a href="/terms/privacy-portal-privacy-statement">Privacy Statement</a>
+      <a href="/terms/privacy-portal-cookies-policy">Cookies Policy</a>
+    </nav>
+    <p>Copyright © 2026 Pick n Pay. All Rights Reserved.</p>
+  </footer>
+</body>
+</html>
