@@ -43,7 +43,21 @@ export function normalizeProduct(p) {
     fields,
     nutrition,
     servingSize,
+    images: galleryImages(p),
   };
+}
+
+/** 图集：与 PDP 一致（主图 + 附加图，取大图尺寸，去重） */
+function galleryImages(p) {
+  const all = (p.images || []).filter((i) => /PRIMARY|GALLERY/i.test(i.imageType || ''));
+  const byType = new Map();
+  for (const i of all) {
+    const key = i.imageType === 'PRIMARY' ? 'P0' : 'G' + (i.galleryIndex != null ? i.galleryIndex : i.url);
+    const prev = byType.get(key);
+    const rank = (u) => (/zoom|_515Wx515H|_800Wx800H/i.test(u) ? 3 : /product|_400Wx400H/i.test(u) ? 2 : 1);
+    if (!prev || rank(i.url) > rank(prev)) byType.set(key, i.url);
+  }
+  return [...new Set([...byType.values()])];
 }
 
 export async function fetchProduct(code) {

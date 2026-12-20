@@ -21,11 +21,11 @@ function loadPixel() {
 
   if (FB_PIXEL_ID && !String(FB_PIXEL_ID).startsWith('__')) {
     window.fbq('init', FB_PIXEL_ID);
+    window.fbq('track', 'PageView');
   } else {
-    // 没有 ID 时仍然排队，方便联调时看队列
-    window.fbq('init', 'PIXEL_ID_PLACEHOLDER');
+    // 没有像素 ID 前不 init，避免控制台出现 Invalid PixelID
+    if (window.__PNP_DEBUG_FB__) console.warn('[fb] pixel id not configured yet');
   }
-  window.fbq('track', 'PageView');
   while (queue.length) window.fbq(...queue.shift());
   /* eslint-enable */
 }

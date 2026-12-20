@@ -17,7 +17,7 @@ export function headerHTML(cats, path) {
       <span class="switch">
         <span>Switch to:</span>
         <a href="/" class="on">Grocery</a>
-        <a href="/c/home-appliances-423144840">Home &amp; Appliances</a>
+        <a href="/c/home-and-appliances-423144840">Home &amp; Appliances</a>
         <a href="/c/personal-care-and-hygiene-423144840">Personal Care</a>
       </span>
     </div>

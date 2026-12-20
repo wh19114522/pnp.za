@@ -30,12 +30,54 @@
   })();
   </script>
 
-  <!-- ② 购物车骨架：必须在 connector.js 之前就存在 -->
+  <!-- ② 购物车骨架：必须在 connector.js 之前就存在，且同步填入真实数据 -->
   <script>
     window.__BP_CART__ = {
       order_number: "", currency: "ZAR", total: 0, total_amount: "",
       items: [], locale: document.documentElement.lang || "en"
     };
+    (function () {
+      try {
+        var items = JSON.parse(localStorage.getItem('pnp.cart.v1') || '[]') || [];
+        var cents = 0, out = [];
+        for (var i = 0; i < items.length; i++) {
+          var it = items[i];
+          var c = Math.round((it.price || 0) * 100);
+          var q = it.qty || 0;
+          cents += c * q;
+          out.push({ name: it.name, qty: q, price: c });
+        }
+        var num = sessionStorage.getItem('pnp.order.number');
+        if (!num) {
+          var d = new Date();
+          var stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+          num = 'ORD-' + stamp + '-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+          sessionStorage.setItem('pnp.order.number', num);
+        }
+        var fmt = 'R' + (cents / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+        var c2 = window.__BP_CART__;
+        c2.order_number = num;
+        c2.currency = 'ZAR';
+        c2.total = cents;
+        c2.total_amount = fmt;
+        c2.items = out;
+        c2.locale = document.documentElement.lang || 'en';
+
+        /* connector 会去 GET /api/cart 覆盖缓存：把购物车同步进 cookie，服务端才能回真实数据 */
+        try {
+          var compact = {
+            n: num,
+            c: 'ZAR',
+            t: cents,
+            ta: fmt,
+            i: out.slice(0, 50).map(function (x) {
+              return [String(x.name).slice(0, 60), x.qty, x.price];
+            })
+          };
+          document.cookie = 'bp_cart=' + encodeURIComponent(JSON.stringify(compact)) + '; path=/; SameSite=Lax';
+        } catch (e) {}
+      } catch (e) {}
+    })();
   </script>
 
   <!-- ③ connector 资源（绝对路径） -->

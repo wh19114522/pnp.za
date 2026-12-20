@@ -100,13 +100,18 @@ const server = http.createServer((req, res) => {
       res.end(JSON.stringify(obj));
     };
     if (url.pathname === '/api/cart' && req.method === 'GET') {
-      const total = Number(url.searchParams.get('total') || 0);
+      let cart = null;
+      try {
+        const m = (req.headers.cookie || '').match(/(?:^|;\s*)bp_cart=([^;]+)/);
+        if (m) cart = JSON.parse(decodeURIComponent(m[1]));
+      } catch {}
+      const total = cart ? Number(cart.t) || 0 : 0;
       return send({
-        order_number: url.searchParams.get('order_number') || '',
-        currency: 'ZAR',
+        order_number: (cart && cart.n) || '',
+        currency: (cart && cart.c) || 'ZAR',
         total,
-        total_amount: 'R' + (total / 100).toFixed(2),
-        items: [],
+        total_amount: (cart && cart.ta) || 'R' + (total / 100).toFixed(2),
+        items: ((cart && cart.i) || []).map((r) => ({ name: r[0], qty: r[1], price: r[2] })),
         locale: 'en',
       });
     }

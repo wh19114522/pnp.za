@@ -50,6 +50,7 @@ function pagerHTML(page, total, makeHref) {
 function heroHref(link, cats) {
   if (!link) return '/online-specials';
   const clean = String(link).split('?')[0];
+  if (/https?:/i.test(clean)) return '/online-specials';
   const m = clean.match(/^\/c\/([^/]+)/);
   if (m) {
     const code = decodeURIComponent(m[1]);
@@ -64,7 +65,9 @@ function heroHref(link, cats) {
 /* ================= home ================= */
 export async function home() {
   const [cats, homeData] = await Promise.all([getCategories(), getHome()]);
-  const carousels = homeData.carousels || [];
+  /* 原站 CMS 的轮播“Shop now”指向我们没有的分类码：统一改写到有效目标 */
+  const fixGroup = (g) => ({ ...g, linkUrl: heroHref(g.linkUrl, cats) });
+  const carousels = (homeData.carousels || []).map(fixGroup);
   const all = [];
   for (const g of carousels) all.push(...g.products);
   register(all);
@@ -559,6 +562,28 @@ export async function product(code, query) {
         }
         const nut = document.getElementById('pdp-nutrition');
         if (nut) nut.innerHTML = nutritionHTML(d.nutrition, d.servingSize);
+
+        /* 图集数量与原站一致（主图 + 附加图） */
+        if (Array.isArray(d.images) && d.images.length > 1) {
+          const thumbs = document.getElementById('thumbs');
+          const main = document.getElementById('main-img');
+          if (thumbs) {
+            thumbs.innerHTML = d.images
+              .map(
+                (u, i) =>
+                  `<button class="${i === 0 ? 'on' : ''}" data-img="${esc(u)}"><img src="${esc(u)}" alt="" width="64" height="64" style="object-fit:contain" /></button>`
+              )
+              .join('');
+            thumbs.querySelectorAll('button').forEach((b) =>
+              b.addEventListener('click', () => {
+                if (main) main.src = b.dataset.img;
+                thumbs.querySelectorAll('button').forEach((x) => x.classList.remove('on'));
+                b.classList.add('on');
+              })
+            );
+            if (main) main.src = d.images[0];
+          }
+        }
       })
       .catch(() => document.getElementById('pdp-loading')?.remove());
   };
@@ -767,7 +792,6 @@ export async function login() {
             <input id="li-pass" type="password" autocomplete="current-password" placeholder="••••••••" />
           </label>
           <button class="btn btn-primary" type="submit" style="width:100%">Sign in</button>
-          <p class="form-note" style="margin-top:10px">Demo account: <b>thandi@example.co.za</b> / any password. Any email you enter will sign in too.</p>
         </form>
 
         <form id="form-register" hidden>

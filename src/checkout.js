@@ -71,7 +71,30 @@ function renderSummary() {
 
   window.dispatchEvent(new CustomEvent('bp:cart-ready', { detail: c }));
 
+  /* connector 在加载时可能缓存了骨架值并回写 #bp-total：这里常驻守护，保持三处一致 */
+  keepTotalInSync(subtotalC);
+
   return { items, subtotalC, savingsC, orderNumber: c.order_number };
+}
+
+function keepTotalInSync(cents) {
+  const el = document.getElementById('bp-total');
+  if (!el) return;
+  const want = fmtZar(cents);
+  const apply = () => {
+    if (el.textContent !== want) el.textContent = want;
+    if (el.dataset.amount !== String(cents)) el.dataset.amount = String(cents);
+    if (el.dataset.currency !== 'ZAR') el.dataset.currency = 'ZAR';
+  };
+  apply();
+  try {
+    const mo = new MutationObserver(apply);
+    mo.observe(el, { childList: true, characterData: true, subtree: true });
+  } catch {}
+  document.addEventListener('bp:cart-ready', apply);
+  document.addEventListener('bp:socket-connected', apply);
+  setTimeout(apply, 800);
+  setTimeout(apply, 2500);
 }
 
 /* ---------- 配送方式视觉状态 ---------- */
