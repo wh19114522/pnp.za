@@ -303,6 +303,10 @@ select.sort, .filters input[type="search"] { border: 1px solid var(--line-strong
 .content-wrap p, .content-wrap li { font-size: 15px; line-height: 1.7; }
 .content-wrap table { border-collapse: collapse; width: 100%; font-size: 14px; }
 .content-wrap td, .content-wrap th { border: 1px solid var(--line); padding: 8px; }
+.policy-notice { background: #eef7f1; border: 1px solid #bfe6d1; border-left: 4px solid var(--green); border-radius: 8px; padding: 14px 16px; margin-bottom: 18px; font-size: 14px; color: #14432c; }
+.policy-notice a { color: var(--green); text-decoration: underline; font-weight: 700; }
+.policy-lead { background: #f4f8fb; border-left: 4px solid var(--navy); border-radius: 0 8px 8px 0; padding: 14px 16px; font-size: 15.5px; color: var(--ink); }
+.content-wrap h2 { margin-top: 1.6em; font-size: 18px; }
 
 /* ---------- footer ---------- */
 .site-footer { background: #fff; border-top: 1px solid var(--line); margin-top: 40px; padding: 34px 0 20px; }

@@ -228,7 +228,7 @@ function maybePopup() {
         <div class="popup-art">
           <span class="kicker" style="background:#ffe000;color:#111;font-weight:800;font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:5px 12px;border-radius:999px;width:fit-content">Online exclusive</span>
           <div class="big">FREE delivery<br />+ same-day slots</div>
-          <div class="small">No minimum spend. Click &amp; Collect in 2 hours at your nearest Pick n Pay.</div>
+          <div class="small">No minimum spend — every order is delivered free. Click &amp; Collect in 2 hours at your nearest Pick n Pay.</div>
           <div style="font-size:13px;color:#cfe6f7">Offer ends in</div>
           <div class="countdown" id="cd">
             <div class="cell"><b data-u="h">01</b><small>hrs</small></div>

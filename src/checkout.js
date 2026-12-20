@@ -4,9 +4,9 @@ import { saveOrder } from './auth.js';
 
 const CART_KEY = 'pnp.order.number';
 const DELIVERY_LABEL = {
-  standard: 'Free delivery (next day)',
-  sameday: 'Same-day delivery',
-  collect: 'Click & Collect (2 hours)',
+  standard: 'Free delivery (next day) — R0.00',
+  sameday: 'Free same-day delivery — R0.00',
+  collect: 'Free Click & Collect (2 hours) — R0.00',
 };
 
 /* ---------- 单号：全站唯一，提交时复用，不换号 ---------- */

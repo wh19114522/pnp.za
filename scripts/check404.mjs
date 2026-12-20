@@ -84,6 +84,11 @@ for (const p of routePaths) {
 
 /* ---------- 4. 条款页：代码里的 /terms/xxx 都要在 content.json 里 ---------- */
 const termsInContent = new Set(content.map((c) => c.code));
+/* 本站自有的政策页（src/policies.js）也算有效条款路由 */
+if (fs.existsSync('src/policies.js')) {
+  const t = fs.readFileSync('src/policies.js', 'utf8');
+  for (const m of t.matchAll(/code:\s*'([a-z0-9-]+)'/g)) termsInContent.add(m[1]);
+}
 for (const code of termsInContent) {
   const url = '/terms/' + code;
   const r = await head(BASE + url);

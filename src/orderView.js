@@ -11,11 +11,13 @@ export function orderPage(num) {
       <div><dt>Delivery</dt><dd>${order.delivery || 'Free delivery'}</dd></div>
       <div><dt>Payment</dt><dd>Card · paid</dd></div>
       <div><dt>Arriving</dt><dd>Today, before 18:00</dd></div>
+      <div><dt>Delivery fee</dt><dd>R0.00 — free on every order</dd></div>
       ${order.customer && order.customer.email ? `<div><dt>Confirmation sent to</dt><dd>${order.customer.email}</dd></div>` : ''}`
     : `
       <div><dt>Order number</dt><dd>${num || '—'}</dd></div>
-      <div><dt>Delivery</dt><dd>Free delivery · same-day slots</dd></div>
-      <div><dt>Collection</dt><dd>Click &amp; Collect in 2 hours</dd></div>`;
+      <div><dt>Delivery</dt><dd>Free delivery · no minimum spend</dd></div>
+      <div><dt>Collection</dt><dd>Click &amp; Collect in 2 hours · free</dd></div>
+      <div><dt>Delivery fee</dt><dd>R0.00 — free on every order</dd></div>`;
 
   const lines =
     order && order.lines && order.lines.length
@@ -39,7 +41,7 @@ export function orderPage(num) {
         <a class="btn btn-primary" href="/">Continue shopping</a>
         <a class="btn btn-ghost" href="/online-specials">Shop this week's deals</a>
       </div>
-      <p class="order-note">Free delivery on this order · Same-day delivery where slots are available · Click &amp; Collect ready in 2 hours.</p>
+      <p class="order-note">Delivery was free — no minimum spend · Same-day delivery where slots are available · Click &amp; Collect ready in 2 hours · <a href="/terms/delivery-policy">Delivery &amp; Shipping Policy</a></p>
     </div>
   </main>`;
 }

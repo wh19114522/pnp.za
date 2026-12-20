@@ -3,6 +3,8 @@ import { cart } from './cart.js';
 import { auth, listOrders } from './auth.js';
 import { cardHTML, carouselHTML, breadcrumbs, toast } from './ui.js';
 import { getHome, getCategories, findNode, getChunk, getProduct, searchProducts, getSearchIndex, getRelated, getContent, getPMap } from './data.js';
+import { SHIPPING } from './shipping.js';
+import { localPolicy } from './policies.js';
 
 /* 当前页面商品登记表：卡片按钮靠它拿数据 */
 export const registry = new Map();
@@ -64,9 +66,9 @@ export async function home() {
             <div>
               <span class="kicker">Free delivery on every order</span>
               <h1>Groceries delivered today — or collect in 2 hours</h1>
-              <p>Shop 26 000+ products at Pick n Pay prices. Same-day delivery slots, Click &amp; Collect at your nearest store, and Smart Shopper savings across the aisles.</p>
+              <p>Shop 26 000+ products at Pick n Pay prices. Every order is delivered free — no minimum spend — with same-day delivery slots and Click &amp; Collect at your nearest store.</p>
               <div class="hero-perks">
-                <div class="perk">FREE delivery<small>No minimum spend</small></div>
+                <div class="perk">${SHIPPING.perk}<small>${SHIPPING.perkSub}</small></div>
                 <div class="perk">Same-day<small>Order before 12:00</small></div>
                 <div class="perk">Click &amp; Collect<small>Ready in 2 hours</small></div>
               </div>
@@ -81,7 +83,7 @@ export async function home() {
             <div>
               <span class="kicker">Smart Shopper deals</span>
               <h1>Save up to 30% on the weekly essentials</h1>
-              <p>Bread, milk, chicken, coffee and cleaning — all at Smart Shopper prices. Free delivery and same-day slots included.</p>
+              <p>Bread, milk, chicken, coffee and cleaning — all at Smart Shopper prices. Free delivery on every order, no minimum spend, with same-day slots included.</p>
               <div class="hero-perks">
                 <div class="perk">Save up to 30%<small>This week only</small></div>
                 <div class="perk">Free delivery<small>On every order</small></div>
@@ -373,12 +375,12 @@ export async function product(code, query) {
           <button class="btn btn-primary" type="button" data-act="add" data-code="${esc(p.c)}" data-qty-from="pdp-qty">Add to cart</button>
           <button class="btn btn-ghost" type="button" data-act="fav" data-code="${esc(p.c)}">♥ Save</button>
         </div>
-        <div class="pdp-facts">
+          <div class="pdp-facts">
           <div class="f"><b>SKU</b>${esc(p.c)}</div>
           ${p.un ? `<div class="f"><b>Unit</b>${esc(p.un)}</div>` : ''}
           ${p.wt ? `<div class="f"><b>Weight</b>${esc(p.wt)}</div>` : ''}
-          <div class="f"><b>Delivery</b>Free · same-day</div>
-          <div class="f"><b>Collection</b>Ready in 2 hours</div>
+          <div class="f"><b>Delivery</b>${SHIPPING.pdpFact}</div>
+          <div class="f"><b>Collection</b>Free · ready in 2 hours</div>
         </div>
         <div class="pdp-meta">
           <span>${esc((p.cn || []).join(' › '))}</span>
@@ -396,7 +398,7 @@ export async function product(code, query) {
             <h4>Categories</h4>
             <p>${(p.cn || []).map((n) => `<a href="/search?q=${encodeURIComponent(n)}" style="color:#003359;text-decoration:underline">${esc(n)}</a>`).join(' › ')}</p>
             <h4>Delivery &amp; returns</h4>
-            <p>Free delivery on this order. Same-day delivery where slots are available, or Click &amp; Collect in 2 hours. Not what you expected? Return it within 7 days — see our <a href="/terms/returns-policy" style="color:#003359;text-decoration:underline">Refunds and Returns policy</a>.</p>
+            <p>${SHIPPING.pdpLine} Same-day delivery where slots are available, or Click &amp; Collect in 2 hours — all free, no minimum spend. Not what you expected? Return it within 7 days — see our <a href="/terms/returns-policy" style="color:#003359;text-decoration:underline">Refunds and Returns policy</a> and the full <a href="${SHIPPING.policyUrl}" style="color:#003359;text-decoration:underline">Delivery &amp; Shipping Policy</a>.</p>
           </div>
         </div>
 
@@ -632,15 +634,16 @@ export async function cartPage() {
               <h2 style="font-size:18px">Order summary</h2>
               <dl>
                 <div><dt>Subtotal</dt><dd>${money(sub)}</dd></div>
-                <div><dt>Delivery</dt><dd class="free">FREE</dd></div>
+                <div><dt>Delivery</dt><dd class="free">${SHIPPING.feeLabel}</dd></div>
                 ${save > 0 ? `<div><dt>Smart Shopper savings</dt><dd class="savev">−${money(save)}</dd></div>` : ''}
                 <div class="grand"><dt>Total</dt><dd>${money(sub)}</dd></div>
               </dl>
               <a class="btn btn-primary" href="/checkout">Secure checkout →</a>
               <ul class="trust-list">
-                <li>✅ Free delivery on this order</li>
+                <li>✅ Free delivery on every order — no minimum spend</li>
                 <li>✅ Same-day delivery slots</li>
                 <li>✅ Click &amp; Collect in 2 hours</li>
+                <li><a href="${SHIPPING.policyUrl}" style="color:#003359;text-decoration:underline">Delivery &amp; Shipping Policy</a></li>
               </ul>
             </aside>
           </div>`
@@ -688,7 +691,7 @@ export async function login() {
         <h2>Why join Smart Shopper?</h2>
         <ul class="auth-perks">
           <li>💙 <div><b>Instant savings</b><br />Smart Shopper prices on thousands of products.</div></li>
-          <li>🚚 <div><b>Free delivery</b><br />Free delivery and same-day slots on your orders.</div></li>
+          <li>🚚 <div><b>Free delivery</b><br />Free delivery on every order — no minimum spend, same-day slots included.</div></li>
           <li>🏬 <div><b>Click &amp; Collect</b><br />Ready in 2 hours at your nearest store.</div></li>
           <li>🧾 <div><b>Track your orders</b><br />Reorder in one tap from your order history.</div></li>
         </ul>
@@ -841,19 +844,45 @@ function rewriteContentLinks(html, cats, contentKeys) {
 
 export async function terms(code) {
   const cats = await getCategories();
-  const content = await getContent().catch(() => []);
-  const page = content.find((c) => c.code === code) || content[0];
-  if (!page) {
-    return { html: `<main id="main" class="container"><div class="empty" style="margin:40px 0">Page not found.</div></main>`, cats };
+  const local = localPolicy(code);
+
+  let title = '';
+  let body = '';
+  let notice = '';
+
+  if (local) {
+    title = local.title;
+    body = local.html;
+  } else {
+    const content = await getContent().catch(() => []);
+    const page = content.find((c) => c.code === code) || content[0];
+    if (!page) {
+      return { html: `<main id="main" class="container"><div class="empty" style="margin:40px 0">Page not found. <a href="/">Back to home</a></div></main>`, cats };
+    }
+    title = page.title;
+    const safe = String(page.html || '').replace(/<script[\s\S]*?<\/script>/gi, '').replace(/ on\w+="[^"]*"/gi, '');
+    body = rewriteContentLinks(safe, cats, new Set(content.map((c) => c.code)));
+
+    /* 抓来的历史文本里若有"配送费/最低消费"的表述，在本站口径下加一条置顶说明 */
+    const plain = body.replace(/<[^>]+>/g, ' ');
+    if (/delivery (fee|charge)|re-delivery fee|minimum (order|basket|spend)/i.test(plain)) {
+      notice = `<div class="policy-notice">
+        <strong>Delivery is free on every order at this store.</strong>
+        No minimum spend, no delivery fee, no service fee.
+        Any delivery charge or minimum-spend reference in the document below comes from the original
+        Pick n Pay text for other services and does not apply to orders placed here —
+        see our <a href="${SHIPPING.policyUrl}">Delivery &amp; Shipping Policy</a>.
+      </div>`;
+    }
   }
-  const safe = String(page.html || '').replace(/<script[\s\S]*?<\/script>/gi, '').replace(/ on\w+="[^"]*"/gi, '');
-  const linked = rewriteContentLinks(safe, cats, new Set(content.map((c) => c.code)));
+
   const html = `
   <main id="main" class="container">
-    ${breadcrumbs([{ label: 'Home', href: '/' }, { label: page.title }])}
+    ${breadcrumbs([{ label: 'Home', href: '/' }, { label: title }])}
     <div class="content-wrap">
-      <h1>${esc(page.title)}</h1>
-      ${linked}
+      <h1>${esc(title)}</h1>
+      ${notice}
+      ${body}
     </div>
   </main>`;
   return { html, cats };

@@ -55,6 +55,17 @@ npm run build
 node scripts/serve.mjs 4173    # 模拟 Pages 的 _redirects / _headers / /api
 ```
 
+## 配送口径（全站免运）
+
+唯一来源：`src/shipping.js`（`SHIPPING` / `DELIVERY_METHODS`）。
+
+- 全站免运、**无最低消费、无配送费/服务费/小额附加费**；标准、当日达、Click & Collect 全部 R0.00。
+- 页面落点：顶部通栏、头部配送框、首页三张 banner、商品详情页 `Delivery` 事实行与"Delivery & returns"段、
+  购物车合计、结账页三种配送方式与汇总栏、订单成功页、登录权益、进站弹窗。
+- 运输政策：`/terms/delivery-policy`（本站自有页，`src/policies.js`），已进页脚与结账页页脚。
+- 抓取来的历史条款（T&C / asap! / Money / Smart Shopper / Returns / FAQ）若提到配送费或最低消费，
+  渲染时自动置顶一条说明并把链接指向该政策页，避免与原站旧文本冲突。
+
 ## 404 体检
 
 ```bash
@@ -67,10 +78,21 @@ CDN 商品主图抽样（约 260 张）、条款页图片、`p-map` 对 home/rel
 
 ## 路由与兜底（重要）
 
-`_redirects` 里**只有** `/checkout`、`/order/*` 两条 200 重写。
-不要加 `/*  /index.html  200`——它在 Cloudflare Pages 上会把 `/bp/*`、`/data/*`、`/assets/*` 一起改写成 HTML，
-connector 和商品数据会全线失效。SPA 未命中路由的兜底由 `functions/[[path]].js` 完成：
-先 `next()` 走静态资源，只有页面类路径 404 时才回 `index.html`（状态 200、URL 不变、沿用 `_headers` 的 CSP）。
+**不要**在 `_redirects` 里写 `/*  /index.html  200`：在 Cloudflare Pages 上它会把
+`/bp/*`、`/data/*`、`/assets/*` 一起改写成 HTML，connector 和商品数据会全线失效。
+
+**也不要**把 200 重写的目标写成 `*.html`：Pages 会把 `/x.html` 308 到 `/x`，
+重写目标又是 `.html` 时就成了无限重定向（Firefox：「此页面不能正确地重定向」）。
+
+现在的形态：
+
+| 路径 | 实现 |
+|---|---|
+| `/checkout` | `checkout/index.html`（目录形式）+ `functions/checkout.js` 直接返回 200、无 `Location`（契约 §9-1） |
+| `/checkout/` | 同上，目录索引 200 |
+| `/order/<单号>` | SPA 路由（不再有 `order.html`） |
+| 其它页面路由 | `functions/[[path]].js`：先 `next()` 走静态资源，页面类路径 404 才回 `index.html`（200、URL 不变、沿用 `_headers` 的 CSP） |
+| 不存在的路径 | 同上 → 前端渲染 404 视图（`/no-such-page` 可见） |
 
 ## 契约自检（本地已过）
 

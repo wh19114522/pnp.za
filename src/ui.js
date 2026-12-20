@@ -13,6 +13,7 @@ export function headerHTML(cats, path) {
   <div class="topbar">
     <div class="container">
       <span class="seg">You're shopping: <span class="pill">Grocery</span></span>
+      <span class="seg" style="font-weight:700;color:#0a7d43">🚚 Free delivery on every order — no minimum spend</span>
       <span class="switch">
         <span>Switch to:</span>
         <a href="/" class="on">Grocery</a>
@@ -29,6 +30,7 @@ export function headerHTML(cats, path) {
       <div class="deliver">
         <span>Delivery to:</span>
         <b>Add address</b>
+        <span class="sub">Free delivery on every order</span>
         <span class="sub">Slots available from: As early as today</span>
       </div>
       <form class="search-form" id="global-search" role="search" action="/search" method="get">
@@ -132,6 +134,7 @@ export function footerHTML() {
           ['Scams', '/terms/faqs'],
           ['Privacy Portal', '/terms/privacy-portal-privacy-statement'],
           ['Refunds and Returns', '/terms/returns-policy'],
+          ['Delivery & Shipping', '/terms/delivery-policy'],
           ['Cookies Policy', '/terms/privacy-portal-cookies-policy'],
           ['Store Locator', '/terms/faqs'],
         ])}
