@@ -1,6 +1,27 @@
 /* =========================================================
    PnP ZA — storefront styles (desktop + mobile)
    ========================================================= */
+@font-face {
+  font-family: "Open Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/media/fonts/opensans-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Open Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/media/fonts/opensans-600.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Open Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/media/fonts/opensans-700.woff2") format("woff2");
+}
 :root {
   --navy: #003359;
   --navy-dark: #002a4a;
