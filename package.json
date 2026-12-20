@@ -9,10 +9,10 @@
     "build": "vite build",
     "preview": "node scripts/serve.mjs 4173",
     "crawl": "node scripts/crawl.mjs",
-    "post:crawl": "node scripts/post.mjs"
+    "post:crawl": "node scripts/post.mjs",
+    "check:404": "node scripts/check404.mjs"
   },
   "devDependencies": {
     "vite": "^6.3.5"
   }
 }
-

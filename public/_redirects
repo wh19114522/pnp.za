@@ -1,9 +1,11 @@
-# 结账页：目录形式与不带斜杠都 200，不 301
+# Checkout page: 200 for both /checkout and /checkout/ (no 301, no redirect)
 /checkout            /checkout.html   200
 /checkout/           /checkout.html   200
 
-# 成功页
+# Order confirmation page
 /order/*             /order.html      200
 
-# 其余全部交给首页 SPA 壳（已存在的静态文件优先命中，不受影响）
-/*                   /index.html      200
+# Do NOT add a catch-all `/*  /index.html  200` here:
+# on Cloudflare Pages it also swallows /bp/*, /data/* and /assets/* (serves HTML),
+# which breaks the connector and the catalog. SPA fallback lives in
+# functions/[[path]].js instead.

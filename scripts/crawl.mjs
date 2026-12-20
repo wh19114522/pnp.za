@@ -271,12 +271,24 @@ async function buildHome() {
 /* ---------------- 4. 条款/内容页 ---------------- */
 const CONTENT_PAGES = [
   ['ols-tncs', 'Terms and Conditions'],
+  ['general-t&cs', 'General Terms and Conditions'],
+  ['smart-shopper-t&cs', 'Smart Shopper Terms and Conditions'],
+  ['pnp-asap-terms-and-conditions', 'asap! Terms and Conditions'],
+  ['pnp-mobile-application-terms-and-conditions', 'Mobile Application Terms and Conditions'],
+  ['money/terms-and-conditions', 'Money Terms and Conditions'],
   ['privacy-portal/privacy-statement', 'Privacy Statement'],
   ['privacy-portal/cookies-policy', 'Cookies Policy'],
+  ['privacy-portal/paia-manual', 'PAIA Manual'],
+  ['privacy-portal/scams', 'Scams'],
+  ['privacy-portal/in-store-cctv-policy', 'In-store CCTV Policy'],
+  ['privacy-portal/pnp-mobile-app-policy', 'Mobile App Privacy Policy'],
+  ['privacy-portal/pick-n-pay-asap-policy', 'Pick n Pay asap! Policy'],
   ['returns-policy', 'Refunds and Returns'],
   ['cpa', 'Consumer Protection Act'],
   ['faqs', 'FAQs'],
 ];
+
+export const slugify = (code) => String(code).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 function extractHtml(node, acc = []) {
   if (!node) return acc;
@@ -297,8 +309,8 @@ function extractHtml(node, acc = []) {
   return acc;
 }
 
-async function buildContent() {
-  const out = [];
+async function buildContent(prev = []) {
+  const out = [...prev];
   for (const [code, title] of CONTENT_PAGES) {
     const url = `${BASE}/cms/pages?pageType=ContentPage&code=${encodeURIComponent(code)}&baseStore=${STORE}&lang=en&curr=ZAR`;
     const j = await req(url, { method: 'GET' });
@@ -308,8 +320,12 @@ async function buildContent() {
     }
     const chunks = extractHtml(j).filter((h, i, arr) => arr.indexOf(h) === i);
     const html = chunks.join('\n');
-    out.push({ code: code.replace(/\//g, '-'), title: j.title || title, html });
-    console.log('[content]', code, 'html chars:', html.length);
+    const key = String(code).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const item = { code: key, title: j.title || title, html };
+    const at = out.findIndex((x) => x.code === key);
+    if (at >= 0) out[at] = item;
+    else out.push(item);
+    console.log('[content]', code, '→', key, 'html chars:', html.length);
   }
   return out;
 }
@@ -317,6 +333,18 @@ async function buildContent() {
 /* ---------------- main ---------------- */
 const t0 = Date.now();
 await fs.mkdir(OUT, { recursive: true });
+
+/* 只刷新条款正文：CONTENT_ONLY=1 node scripts/crawl.mjs */
+if (process.env.CONTENT_ONLY) {
+  let prev = [];
+  try {
+    prev = JSON.parse(await fs.readFile(path.join(OUT, 'content.json'), 'utf8'));
+  } catch {}
+  const merged = await buildContent(prev);
+  await writeJson(path.join(OUT, 'content.json'), merged);
+  console.log('content-only done, pages:', merged.length);
+  process.exit(0);
+}
 
 const tree = await buildTree();
 await writeJson(path.join(OUT, 'categories.json'), tree);

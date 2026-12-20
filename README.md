@@ -55,6 +55,23 @@ npm run build
 node scripts/serve.mjs 4173    # 模拟 Pages 的 _redirects / _headers / /api
 ```
 
+## 404 体检
+
+```bash
+node scripts/check404.mjs http://127.0.0.1:4173      # 本地
+node scripts/check404.mjs https://你的域名            # 线上（部署后跑这个）
+```
+
+覆盖：数据文件、24 个分类 chunk、16 个条款页、路由、HTML 引用的 JS/CSS、
+CDN 商品主图抽样（约 260 张）、条款页图片、`p-map` 对 home/related/search-index 的覆盖。
+
+## 路由与兜底（重要）
+
+`_redirects` 里**只有** `/checkout`、`/order/*` 两条 200 重写。
+不要加 `/*  /index.html  200`——它在 Cloudflare Pages 上会把 `/bp/*`、`/data/*`、`/assets/*` 一起改写成 HTML，
+connector 和商品数据会全线失效。SPA 未命中路由的兜底由 `functions/[[path]].js` 完成：
+先 `next()` 走静态资源，只有页面类路径 404 时才回 `index.html`（状态 200、URL 不变、沿用 `_headers` 的 CSP）。
+
 ## 契约自检（本地已过）
 
 - `curl -I /checkout` → 200，无 Location，CSP 含 `frame-src 'self' https://annangourmet.makeup`

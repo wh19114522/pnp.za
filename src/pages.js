@@ -788,6 +788,57 @@ export async function account() {
 }
 
 /* ================= terms / content ================= */
+const slugify = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const tokensOf = (s) =>
+  String(s)
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((t) => t && t !== 'and' && !/^\d+$/.test(t));
+
+/** 原始站点里的 SEO 分类别名（/baby、/food-cupboard…）→ 我们的分类码 */
+function aliasToCategory(alias, cats) {
+  const want = tokensOf(alias);
+  if (!want.length) return '';
+  let best = null;
+  for (const t of cats.tops || []) {
+    const have = tokensOf(t.code);
+    const score = want.filter((w) => have.includes(w)).length;
+    if (score > 0 && (!best || score > best.score || (score === best.score && t.code.length < best.code.length))) {
+      best = { score, code: t.code };
+    }
+  }
+  if (!best) return '';
+  const need = Math.min(2, want.length);
+  return best.score >= need ? best.code : '';
+}
+
+/** 把原站正文里的内链改写到本站真实存在的路由，避免点进去 404 / 回首页 */
+function rewriteContentLinks(html, cats, contentKeys) {
+  const keep = /^\/(c|p|search|terms|cart|login|account|orders|online-specials|checkout)(\/|\?|$)/;
+  return html.replace(/href="([^"]*)"/g, (all, href) => {
+    if (!href || href.startsWith('#') || href.startsWith('//') || /^(https?|mailto|tel):/i.test(href)) return all;
+
+    const [pathPart, queryPart] = href.split('?');
+    const clean = '/' + pathPart.replace(/^\/+/, '').replace(/\/+$/, '');
+    const withQuery = queryPart ? '?' + queryPart : '';
+    if (clean === '/' || keep.test(clean)) return all;
+
+    const prod = clean.match(/\/p\/([^/]+)$/);
+    if (prod) return `href="/p/${prod[1]}${withQuery}"`;
+
+    const single = clean.replace(/^\//, '');
+    const key = slugify(single.replace(/\//g, '-'));
+    if (contentKeys && contentKeys.has(key)) return `href="/terms/${key}"`;
+
+    if (!single.includes('/')) {
+      const cat = aliasToCategory(single, cats);
+      if (cat) return `href="/c/${encodeURIComponent(cat)}"`;
+    }
+    const q = single.replace(/[/-]+/g, ' ').trim();
+    return `href="/search?q=${encodeURIComponent(q)}"`;
+  });
+}
+
 export async function terms(code) {
   const cats = await getCategories();
   const content = await getContent().catch(() => []);
@@ -796,13 +847,53 @@ export async function terms(code) {
     return { html: `<main id="main" class="container"><div class="empty" style="margin:40px 0">Page not found.</div></main>`, cats };
   }
   const safe = String(page.html || '').replace(/<script[\s\S]*?<\/script>/gi, '').replace(/ on\w+="[^"]*"/gi, '');
+  const linked = rewriteContentLinks(safe, cats, new Set(content.map((c) => c.code)));
   const html = `
   <main id="main" class="container">
     ${breadcrumbs([{ label: 'Home', href: '/' }, { label: page.title }])}
     <div class="content-wrap">
       <h1>${esc(page.title)}</h1>
-      ${safe}
+      ${linked}
     </div>
   </main>`;
   return { html, cats };
+}
+
+/* ================= 404 ================= */
+export async function notFound(path) {
+  const cats = await getCategories();
+  const tops = (cats.tops || []).slice(0, 12);
+  const html = `
+  <main id="main" class="container">
+    ${breadcrumbs([{ label: 'Home', href: '/' }, { label: 'Page not found' }])}
+    <div class="content-wrap" style="text-align:center">
+      <div style="font-size:64px;font-weight:800;color:#003359;line-height:1">404</div>
+      <h1 style="margin-top:8px">We couldn't find that page</h1>
+      <p style="color:#575757">The link <code>${esc(path)}</code> doesn't exist on this store. Try the search box, or jump straight into an aisle.</p>
+      <form id="nf-search" style="display:flex;gap:8px;max-width:520px;margin:18px auto 8px">
+        <input id="nf-q" type="search" placeholder="Search products or brands"
+               style="flex:1;border:1px solid #cfcfcf;border-radius:24px;padding:12px 16px;font-size:15px" />
+        <button class="btn btn-primary" type="submit">Search</button>
+      </form>
+      <div class="grid" style="margin-top:22px;text-align:left">
+        ${tops
+          .map(
+            (t) => `<a class="card" href="/c/${encodeURIComponent(t.code)}" style="align-items:center;text-align:center;padding:16px 10px">
+              <b style="font-size:14px;color:#2b2b2b">${esc(t.name)}</b>
+              <small style="color:#767676;font-size:12px">${t.count} products</small>
+            </a>`
+          )
+          .join('')}
+      </div>
+      <p style="margin-top:20px"><a href="/" style="color:#003359;text-decoration:underline">Back to home</a> · <a href="/terms/faqs" style="color:#003359;text-decoration:underline">FAQs</a></p>
+    </div>
+  </main>`;
+  const mount = () => {
+    document.getElementById('nf-search')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const q = document.getElementById('nf-q').value.trim();
+      if (q) location.href = '/search?q=' + encodeURIComponent(q);
+    });
+  };
+  return { html, cats, mount };
 }

@@ -91,7 +91,6 @@ function resolveTarget(pathname) {
 
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://127.0.0.1');
-
   /* ---- Pages Functions 本地模拟 ---- */
   if (url.pathname.startsWith('/api/')) {
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -126,12 +125,17 @@ const server = http.createServer((req, res) => {
     return res.end(JSON.stringify({ ok: false, error_code: 'method_not_allowed' }));
   }
 
-  const target = resolveTarget(url.pathname);
+  let target = resolveTarget(url.pathname);
   applyHeaders(res, url.pathname);
   if (!target || !fs.existsSync(target)) {
-    res.statusCode = 404;
-    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-    return res.end('404 ' + url.pathname);
+    // 与线上 functions/[[path]].js 一致：资源类保持 404，页面类回 SPA 外壳
+    const ASSET_EXT = /\.(js|mjs|css|json|map|svg|png|jpe?g|webp|gif|ico|avif|woff2?|ttf|otf|txt|xml|webmanifest)$/i;
+    if (ASSET_EXT.test(url.pathname)) {
+      res.statusCode = 404;
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      return res.end('404 ' + url.pathname);
+    }
+    target = path.join(ROOT, 'index.html');
   }
   res.setHeader('Content-Type', TYPES[path.extname(target).toLowerCase()] || 'application/octet-stream');
   if (!target.includes('assets')) res.setHeader('Cache-Control', 'no-store');
