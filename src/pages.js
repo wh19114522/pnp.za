@@ -605,7 +605,7 @@ export async function cartPage() {
   const html = `
   <main id="main" class="container">
     ${breadcrumbs([{ label: 'Home', href: '/' }, { label: 'Basket' }])}
-    <h1 style="margin:14px 0 18px">Your basket ${items.length ? `(${cart.count()} items)` : ''}</h1>
+    <h1 style="margin:14px 0 18px">Your basket ${items.length ? `(${cart.count()} ${cart.count() === 1 ? 'item' : 'items'})` : ''}</h1>
     ${
       items.length
         ? `<div class="cart-wrap">
@@ -615,7 +615,7 @@ export async function cartPage() {
                   (i) => `
                 <div class="cart-row" data-code="${esc(i.code)}">
                   <a href="/p/${encodeURIComponent(i.code)}"><img src="${esc(i.img)}" alt="${esc(i.name)}" loading="lazy" /></a>
-                  <div>
+                  <div class="ci-info">
                     <a class="nm" href="/p/${encodeURIComponent(i.code)}">${esc(i.name)}</a>
                     ${i.old > i.price ? `<div style="font-size:12px;color:#0a7d43;font-weight:700">Save ${money(i.old - i.price)} each</div>` : ''}
                     <button class="rm" type="button" data-act="remove" data-code="${esc(i.code)}">Remove</button>
@@ -625,7 +625,7 @@ export async function cartPage() {
                     <input type="number" value="${i.qty}" min="1" max="${i.max || 99}" data-act="setqty" data-code="${esc(i.code)}" />
                     <button type="button" data-act="inc" data-code="${esc(i.code)}">+</button>
                   </div>
-                  <div class="pr">${money(i.price * i.qty)}</div>
+                  <div class="pr ci-price">${money(i.price * i.qty)}</div>
                 </div>`
                 )
                 .join('')}
