@@ -30,6 +30,8 @@ function parseRoute() {
   if (p) return { name: 'product', code: decodeURIComponent(p[1]), query };
   const t = path.match(/^\/terms\/([^/]+)$/);
   if (t) return { name: 'terms', code: decodeURIComponent(t[1]) };
+  const b = path.match(/^\/b\/(.+)$/);
+  if (b) return { name: 'brand', brand: decodeURIComponent(b[1]) };
   return { name: 'notfound' };
 }
 
@@ -48,6 +50,7 @@ async function render() {
     else if (route.name === 'terms') page = await pages.terms(route.code);
     else if (route.name === 'notfound') page = await pages.notFound(decodeURI(location.pathname) + location.search);
     else if (route.name === 'order') page = { html: orderPage(route.num) };
+    else if (route.name === 'brand') page = await pages.search(new URLSearchParams({ brand: route.brand }));
   } catch (err) {
     console.error(err);
     page = { html: `<main id="main" class="container"><div class="empty" style="margin:40px 0">Something went wrong loading this page. <a href="/">Back to home</a></div></main>` };

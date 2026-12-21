@@ -32,6 +32,7 @@ export const getContent = () => getJSON('/data/content.json');
 export const getRelated = () => getJSON('/data/related.json');
 export const getPMap = () => getJSON('/data/p-map.json');
 export const getProductsMeta = () => getJSON('/data/products.json');
+export const getBrands = () => getJSON('/data/brands.json');
 
 function hydrate(r) {
   if (r.__h) return r;
@@ -82,14 +83,16 @@ export function findNode(tops, code) {
   return null;
 }
 
-/** 全站搜索：索引懒加载；limit=0 返回全部命中（用于统计总数） */
-export async function searchProducts(q, limit = 60) {
+/** 全站搜索：索引懒加载；limit=0 返回全部命中（用于统计总数）；brand 只按品牌过滤 */
+export async function searchProducts(q, limit = 60, brand = '', all = false) {
   const idx = await getSearchIndex();
   const needle = String(q || '').trim().toLowerCase();
-  if (!needle) return [];
-  const words = needle.split(/\s+/).filter(Boolean);
+  const brandWant = String(brand || '').trim().toUpperCase();
+  if (!needle && !brandWant && !all) return [];
+  const words = needle ? needle.split(/\s+/).filter(Boolean) : [];
   const hits = [];
   for (const row of idx) {
+    if (brandWant && String(row[9] || '').toUpperCase() !== brandWant) continue;
     const name = row[1].toLowerCase();
     let score = 0;
     for (const w of words) {
@@ -98,7 +101,7 @@ export async function searchProducts(q, limit = 60) {
       score += 10 - Math.min(9, at / 4);
       if (name.startsWith(w)) score += 6;
     }
-    if (score > 0) hits.push([score, row]);
+    if (score >= 0) hits.push([score, row]);
   }
   hits.sort((a, b) => b[0] - a[0]);
   const rows = (limit > 0 ? hits.slice(0, limit) : hits).map(([, row]) => ({
@@ -106,6 +109,8 @@ export async function searchProducts(q, limit = 60) {
     pv: row[3] / 100, ov: row[4] / 100, r: row[5], rc: row[6],
     im: { t: CDN + row[7], p: CDN + row[7] },
     pt: row[8] ? 'PROMOTION' : 'SELLING',
+    b: row[9] || '',
+    mx: row[10] || 0,
   }));
   return rows;
 }

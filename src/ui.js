@@ -203,6 +203,7 @@ export function cardHTML(p, opts = {}) {
       ${was > now ? `<span class="was">${money(was)}</span>` : ''}
       ${was > now ? `<span class="save-txt">Save ${money(was - now)}</span>` : ''}
     </div>
+    ${p.mx && p.mx > 1 && p.mx < 100 ? `<div class="card-max">Max ${p.mx} per order</div>` : ''}
     ${p.rc ? `<div class="card-rating"><span class="stars">${stars(p.r)}</span><span>${(p.r || 0).toFixed(1)} (${p.rc})</span></div>` : ''}
     ${lowStock ? `<div class="stock-meter"><div class="bar"><i style="width:${Math.min(100, p.sl * 10)}%"></i></div><small>Only ${p.sl} left in stock</small></div>` : ''}
     ${

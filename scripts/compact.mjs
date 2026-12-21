@@ -9,6 +9,13 @@ const files = (await fs.readdir(P)).filter((f) => f.endsWith('.json'));
 const idx = [];
 let bytes = 0;
 
+/* 品牌映射（scripts/crawl-brands.mjs 输出），缺失时品牌字段留空 */
+let brandMap = {};
+try {
+  brandMap = JSON.parse(await fs.readFile(path.join(DATA, 'brands.json'), 'utf8')).map || {};
+} catch {}
+console.log('brand map entries:', Object.keys(brandMap).length);
+
 for (const f of files) {
   const slug = f.replace(/\.json$/, '');
   const list = JSON.parse(await fs.readFile(path.join(P, f), 'utf8'));
@@ -22,7 +29,8 @@ for (const f of files) {
       if (r.im.g) r.im.g = r.im.g.map((u) => (u.startsWith(CDN) ? u.slice(CDN.length) : u));
     }
     if (r.u && r.u.length > 90) r.u = r.u.slice(0, 90);
-    idx.push([r.c, r.n, slug, Math.round((r.pv || 0) * 100), Math.round((r.ov || 0) * 100), r.r || 0, r.rc || 0, (r.im && (r.im.t || r.im.p)) || '', r.pt === 'PROMOTION' ? 1 : 0]);
+    r.b = brandMap[r.c] || '';
+    idx.push([r.c, r.n, slug, Math.round((r.pv || 0) * 100), Math.round((r.ov || 0) * 100), r.r || 0, r.rc || 0, (r.im && (r.im.t || r.im.p)) || '', r.pt === 'PROMOTION' ? 1 : 0, r.b, r.mx || 0]);
     return r;
   });
   const s = JSON.stringify(out);

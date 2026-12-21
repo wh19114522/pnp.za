@@ -43,10 +43,18 @@ scripts/              crawl.mjs（采集）、post.mjs、compact.mjs、serve.mjs
 ## 数据重跑
 
 ```bash
-npm run crawl     # 抓分类树 + 全量商品 + 首页轮播 + 条款正文
+npm run crawl     # 抓分类树 + 全量商品 + 首页轮播(banner 图) + 条款正文
 npm run post:crawl   # 生成 p-map.json / related.json
-node scripts/compact.mjs   # 瘦身（去 CDN 前缀、截断描述）
+node scripts/crawl-brands.mjs   # 品牌映射（分类 Brand facet → 按品牌拉商品码，输出 brands.json）
+node scripts/compact.mjs   # 瘦身：去 CDN 前缀、截断描述、写入品牌字段 + 重建 search-index
 ```
+
+`brands.json` 缺失时品牌相关功能自动降级（搜索页不显示 Brand 分组、PDP 品牌名等接口返回再补）。
+
+## 搜索页（对齐原站）
+
+`Results for "q" (N)` · `Filter by`（Department / Price / Offers / Brand）· `Sort by: Best Match`，
+筛选全部走 URL：`?cat=…` `?price=…` `?promo=1` `?brand=…`。品牌页 `/b/<BRAND>` 复用同一列表。
 
 ## 本地预览
 

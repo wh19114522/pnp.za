@@ -39,6 +39,7 @@ export function normalizeProduct(p) {
     ok: true,
     code: p.code,
     name: p.name,
+    brand: (p.brand && (p.brand.name || String(p.brand))) || (p.baseProduct && p.baseProduct.brand) || '',
     breadcrumb: (p.categories || []).map((c) => ({ code: c.code, name: c.name })),
     fields,
     nutrition,

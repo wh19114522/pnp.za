@@ -396,7 +396,7 @@ export async function product(code, query) {
   register(related);
 
   const gallery = [p.im.z || p.im.p, ...(p.im.g || [])].filter(Boolean).slice(0, 4);
-  const brand = (p.cn && p.cn[p.cn.length - 1]) || '';
+  const brand = (p.b || '').trim();
 
   const html = `
   <main id="main" class="container">
@@ -413,7 +413,7 @@ export async function product(code, query) {
         <div class="pdp-main-img"><img id="main-img" src="${esc(gallery[0])}" alt="${esc(p.n)}" /></div>
       </div>
       <div class="pdp-info">
-        <div class="pdp-brand">${esc(brand)}</div>
+        <div class="pdp-brand" id="pdp-brand">${brand ? `<a href="/b/${encodeURIComponent(brand)}">${esc(brand)}</a>` : ''}</div>
         <h1>${esc(p.n)}</h1>
         ${p.rc ? `<div class="pdp-rate"><span class="stars">${stars(p.r)}</span> <b>${(p.r || 0).toFixed(1)}</b> <a href="#reviews" style="color:#003359;text-decoration:underline">${p.rc} reviews</a></div>` : `<div class="pdp-rate">No reviews yet — be the first to review</div>`}
         ${(() => {
@@ -429,6 +429,7 @@ export async function product(code, query) {
               <span class="price">${money(p.pv)}</span>
               ${!deal && p.ov > p.pv ? `<span class="was">${money(p.ov)}</span>` : ''}
             </div>
+            ${p.mx && p.mx > 1 && p.mx < 100 ? `<div class="pdp-max">Max ${p.mx} per order</div>` : ''}
           </div>`;
         })()}
         ${p.sl >= 0 && p.sl <= 15 ? `<div class="stock-meter" style="max-width:320px"><div class="bar"><i style="width:${Math.min(100, p.sl * 7)}%"></i></div><small>Hurry — only ${p.sl} left in stock</small></div>` : `<div style="color:#0a7d43;font-weight:700;font-size:13px;margin:6px 0 14px">✔ In stock · free delivery</div>`}
@@ -557,6 +558,10 @@ export async function product(code, query) {
           ];
           if (nav) nav.outerHTML = crumbBar(items);
         }
+        if (d.brand) {
+          const bEl = document.getElementById('pdp-brand');
+          if (bEl) bEl.innerHTML = `<a href="/b/${encodeURIComponent(d.brand)}">${esc(d.brand)}</a>`;
+        }
         const info = document.getElementById('pdp-info');
         if (info) {
           const delivery = info.querySelector('.pdp-delivery');
@@ -632,9 +637,11 @@ export async function search(query) {
   const facet = query.get('cat') || '';
   const priceId = query.get('price') || '';
   const promoOnly = query.get('promo') === '1';
-  const filtersOpen = !!(facet || priceId || promoOnly);
+  const brand = (query.get('brand') || '').trim().toUpperCase();
+  const filtersOpen = !!(facet || priceId || promoOnly || brand);
 
-  const all = q ? await searchProducts(q, 0) : [];
+  const base = q || brand ? await searchProducts(q, 0, '', true) : [];
+  const all = brand ? base.filter((p) => String(p.b || '').toUpperCase() === brand) : base;
   register(all);
 
   const deptCounts = {};
@@ -663,14 +670,18 @@ export async function search(query) {
   if (facet) chips.push(`<a class="chip" href="${esc(mk({ cat: null }))}">${esc(deptName(facet))} <i>✕</i></a>`);
   if (range) chips.push(`<a class="chip" href="${esc(mk({ price: null }))}">${esc(range.label)} <i>✕</i></a>`);
   if (promoOnly) chips.push(`<a class="chip" href="${esc(mk({ promo: null }))}">On promotion <i>✕</i></a>`);
+  if (brand) chips.push(`<a class="chip" href="${esc(mk({ brand: null }))}">${esc(brand)} <i>✕</i></a>`);
 
   const deptRows = Object.entries(deptCounts).sort((a, b) => b[1] - a[1]).slice(0, 10);
   const promoCount = all.filter((p) => p.pt === 'PROMOTION').length;
+  const brandCounts = {};
+  for (const p of base) if (p.b) brandCounts[p.b] = (brandCounts[p.b] || 0) + 1;
+  const brandRows = Object.entries(brandCounts).sort((a, b) => b[1] - a[1]).slice(0, 10);
 
   const html = `
   <main id="main" class="container">
     ${breadcrumbs([{ label: 'Home', href: '/' }, { label: q ? 'Results for "' + q + '"' : 'Search' }])}
-    <h1 class="search-title">${q ? `Results for "${esc(q)}" (${total})` : 'Search'}</h1>
+    <h1 class="search-title">${q ? `Results for "${esc(q)}" (${total})` : brand ? `${esc(brand)} (${total})` : 'Search'}</h1>
 
     <div class="search-tools">
       <button class="filter-by" type="button" id="filter-toggle" aria-expanded="${filtersOpen ? 'true' : 'false'}">
@@ -710,9 +721,21 @@ export async function search(query) {
           <li><a class="${promoOnly ? 'on' : ''}" href="${esc(mk({ promo: promoOnly ? null : '1' }))}">On promotion <span>${promoCount}</span></a></li>
         </ul>
       </div>
+      ${
+        brandRows.length
+          ? `<div class="facet">
+        <h3>Brand</h3>
+        <ul>
+          ${brandRows
+            .map(([b, n]) => `<li><a class="${brand === b ? 'on' : ''}" href="${esc(mk({ brand: b }))}">${esc(b)} <span>${n}</span></a></li>`)
+            .join('')}
+        </ul>
+      </div>`
+          : ''
+      }
     </div>
 
-    ${items.length ? `<div class="grid">${items.map((p) => cardHTML(p)).join('')}</div>` : `<div class="empty">No products match "${esc(q)}". Try "milk", "chicken", "bread" or "cola".</div>`}
+    ${items.length ? `<div class="grid">${items.map((p) => cardHTML(p)).join('')}</div>` : `<div class="empty">No products match ${q ? `"${esc(q)}"` : esc(brand || 'this filter')}. Try "milk", "chicken", "bread" or "cola".</div>`}
     ${pagerHTML(cur, totalPages, makeHref)}
   </main>`;
 
