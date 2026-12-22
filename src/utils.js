@@ -1,9 +1,25 @@
-export const CDN = 'https://cdn-prd-02.pnp.co.za/sys-master/images/';
+/* 图片一律走同源代理 /img/<host>/<path>，避免第三方 CDN 收到本站 Referer */
+export const CDN = '/img/cdn-prd-02.pnp.co.za/sys-master/images/';
+
+const BRAND_HOSTS = new Set([
+  'cdn-prd-02.pnp.co.za',
+  'pnp-hybris-media-prod.s3.eu-west-1.amazonaws.com',
+  'pnp-hybris-media-prod.s3-eu-west-1.amazonaws.com',
+]);
+
+export function proxify(u) {
+  if (!u) return '';
+  const m = /^https?:\/\/([^/]+)(\/.*)?$/i.exec(u);
+  if (!m) return u;
+  const host = m[1].toLowerCase();
+  if (!BRAND_HOSTS.has(host)) return u;
+  return '/img/' + host + (m[2] || '/');
+}
 export const STORE = 'WC21';
 
 export function imgUrl(p) {
   if (!p) return '';
-  if (/^https?:/.test(p)) return p;
+  if (/^https?:/i.test(p)) return proxify(p);
   return CDN + p;
 }
 

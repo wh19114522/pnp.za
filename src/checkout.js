@@ -1,6 +1,7 @@
 import { cart } from './cart.js';
 import { track } from './fb.js';
 import { saveOrder } from './auth.js';
+import { proxify } from './utils.js';
 
 const CART_KEY = 'pnp.order.number';
 const DELIVERY_LABEL = {
@@ -44,7 +45,7 @@ function renderSummary() {
       .map(
         (i) => `
       <li>
-        <img src="${i.img.replace(/"/g, '')}" alt="" />
+        <img src="${proxify(i.img).replace(/"/g, '')}" alt="" referrerpolicy="no-referrer" />
         <div><div class="nm">${i.name.replace(/</g, '&lt;')}</div><div class="qt">Qty ${i.qty}${i.old > i.price ? ` · <span style="color:#0a7d43;font-weight:700">save R${(i.old - i.price).toFixed(2)}</span>` : ''}</div></div>
         <div class="pr">R${(i.price * i.qty).toFixed(2)}</div>
       </li>`

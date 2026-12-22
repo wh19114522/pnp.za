@@ -127,7 +127,11 @@ export function footerHTML() {
   const col = (title, items) => `
     <div>
       <h4>${title}</h4>
-      <ul>${items.map(([label, href]) => `<li><a href="${href}">${label}</a></li>`).join('')}</ul>
+      <ul>${items
+        .map(([label, href]) =>
+          `<li><a href="${href}"${/^https?:/i.test(href) ? ' rel="noreferrer noopener" target="_blank"' : ''}>${label}</a></li>`
+        )
+        .join('')}</ul>
     </div>`;
 
   return `
@@ -162,8 +166,7 @@ export function footerHTML() {
           ['Twitter', 'https://twitter.com/picknpay'],
           ['Instagram', 'https://www.instagram.com/picknpay/'],
           ['YouTube', 'https://www.youtube.com/user/PicknPayTube'],
-        ])}
-      </div>
+        ])}      </div>
       <div class="footer-bottom">
         <span>Copyright © 2026 Pick n Pay All Rights Reserved.</span>
         <span class="pay-icons"><span>VISA</span><span>Mastercard</span><span>AMEX</span><span>PayU</span></span>
@@ -193,7 +196,7 @@ export function cardHTML(p, opts = {}) {
   return `
   <article class="card" data-code="${esc(p.c)}">
     <a class="card-media" href="${esc(href)}" aria-label="${esc(p.n)}">
-      <img loading="lazy" src="${esc(imgUrl(p.im && (p.im.p || p.im.t)))}" alt="${esc(p.n)}" />
+      <img loading="lazy" src="${esc(imgUrl(p.im && (p.im.p || p.im.t)))}" alt="${esc(p.n)}" referrerpolicy="no-referrer" />
       <span class="card-badges">${badges.join('')}</span>
     </a>
     ${promo ? `<div class="card-promo">${esc(promo.t)}</div>` : ''}

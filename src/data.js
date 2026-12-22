@@ -1,4 +1,4 @@
-import { CDN } from './utils.js';
+import { CDN, proxify } from './utils.js';
 
 const cache = new Map();
 
@@ -37,7 +37,7 @@ export const getBrands = () => getJSON('/data/brands.json');
 function hydrate(r) {
   if (r.__h) return r;
   const im = r.im || {};
-  const abs = (u) => (u ? (/^https?:/.test(u) ? u : CDN + u) : '');
+  const abs = (u) => (u ? (/^https?:/i.test(u) ? proxify(u) : CDN + u) : '');
   r.im = {
     t: abs(im.t),
     p: abs(im.p || im.t),
@@ -111,8 +111,7 @@ export async function searchProducts(q, limit = 60, brand = '', all = false) {
     pt: row[8] ? 'PROMOTION' : 'SELLING',
     b: row[9] || '',
     mx: row[10] || 0,
-  }));
-  return rows;
+  }));  return rows;
 }
 
 export function clearCache() {

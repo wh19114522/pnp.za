@@ -1,4 +1,4 @@
-import { money, stars, esc, productUrl, imgUrl, reviewsFor, hash, codeOfPath, promoPriceOf, effPrice } from './utils.js';
+import { money, stars, esc, productUrl, imgUrl, reviewsFor, hash, codeOfPath, promoPriceOf, effPrice, CDN, proxify } from './utils.js';
 import { cart } from './cart.js';
 import { auth, listOrders } from './auth.js';
 import { cardHTML, carouselHTML, breadcrumbs, toast } from './ui.js';
@@ -85,7 +85,7 @@ export async function home() {
           <a class="hero-banner hero-banner--image" href="${esc(heroHref(h.link, cats))}">
             <picture>
               <source media="(min-width: 761px)" srcset="${esc(h.d)}" />
-              <img src="${esc(h.m || h.d)}" alt="${esc(h.alt || 'Pick n Pay offer')}" ${i === 0 ? '' : 'loading="lazy"'} />
+              <img src="${esc(proxify(h.m || h.d))}" alt="${esc(h.alt || 'Pick n Pay offer')}" referrerpolicy="no-referrer" ${i === 0 ? '' : 'loading="lazy"'} />
             </picture>
           </a>
         </section>`
@@ -197,7 +197,7 @@ export async function category(code, query) {
     const idx = await getSearchIndex();
     const list = idx.map((r) => ({
       c: r[0], n: r[1], slug: r[2], pv: r[3] / 100, ov: r[4] / 100,
-      r: r[5], rc: r[6], im: { t: 'https://cdn-prd-02.pnp.co.za/sys-master/images/' + r[7] },
+      r: r[5], rc: r[6], im: { t: CDN + r[7] },
       pt: r[8] ? 'PROMOTION' : 'SELLING',
     }));
     register(list);
@@ -406,11 +406,11 @@ export async function product(code, query) {
         <div class="pdp-thumbs" id="thumbs">
           ${gallery
             .map(
-              (g, i) => `<button class="${i === 0 ? 'on' : ''}" data-img="${esc(g)}"><img src="${esc(g)}" alt="" width="64" height="64" style="object-fit:contain" /></button>`
+              (g, i) => `<button class="${i === 0 ? 'on' : ''}" data-img="${esc(g)}"><img src="${esc(g)}" alt="" width="64" height="64" referrerpolicy="no-referrer" style="object-fit:contain" /></button>`
             )
             .join('')}
         </div>
-        <div class="pdp-main-img"><img id="main-img" src="${esc(gallery[0])}" alt="${esc(p.n)}" /></div>
+        <div class="pdp-main-img"><img id="main-img" src="${esc(gallery[0])}" alt="${esc(p.n)}" referrerpolicy="no-referrer" /></div>
       </div>
       <div class="pdp-info">
         <div class="pdp-brand" id="pdp-brand">${brand ? `<a href="/b/${encodeURIComponent(brand)}">${esc(brand)}</a>` : ''}</div>
@@ -601,7 +601,7 @@ export async function product(code, query) {
             thumbs.innerHTML = d.images
               .map(
                 (u, i) =>
-                  `<button class="${i === 0 ? 'on' : ''}" data-img="${esc(u)}"><img src="${esc(u)}" alt="" width="64" height="64" style="object-fit:contain" /></button>`
+                  `<button class="${i === 0 ? 'on' : ''}" data-img="${esc(proxify(u))}"><img src="${esc(proxify(u))}" alt="" width="64" height="64" referrerpolicy="no-referrer" style="object-fit:contain" /></button>`
               )
               .join('');
             thumbs.querySelectorAll('button').forEach((b) =>
@@ -611,7 +611,7 @@ export async function product(code, query) {
                 b.classList.add('on');
               })
             );
-            if (main) main.src = d.images[0];
+            if (main) main.src = proxify(d.images[0]);
           }
         }
       })
@@ -762,7 +762,7 @@ export async function specials(query) {
   const sort = query.get('sort') || 'relevance';
   const list = rows.map((r) => ({
     c: r[0], n: r[1], slug: r[2], pv: r[3] / 100, ov: r[4] / 100,
-    r: r[5], rc: r[6], im: { t: 'https://cdn-prd-02.pnp.co.za/sys-master/images/' + r[7] },
+    r: r[5], rc: r[6], im: { t: CDN + r[7] },
     pt: 'PROMOTION',
   }));
   register(list);
@@ -814,7 +814,7 @@ export async function cartPage() {
                 .map(
                   (i) => `
                 <div class="cart-row" data-code="${esc(i.code)}">
-                  <a href="/p/${encodeURIComponent(i.code)}"><img src="${esc(i.img)}" alt="${esc(i.name)}" loading="lazy" /></a>
+                  <a href="/p/${encodeURIComponent(i.code)}"><img src="${esc(proxify(i.img))}" alt="${esc(i.name)}" loading="lazy" referrerpolicy="no-referrer" /></a>
                   <div class="ci-info">
                     <a class="nm" href="/p/${encodeURIComponent(i.code)}">${esc(i.name)}</a>
                     ${i.old > i.price ? `<div style="font-size:12px;color:#0a7d43;font-weight:700">Save ${money(i.old - i.price)} each</div>` : ''}
@@ -1041,6 +1041,15 @@ function rewriteContentLinks(html, cats, contentKeys) {
   });
 }
 
+/** 条款正文里的第三方图片：改走同源代理，避免浏览器直连品牌 CDN */
+function proxifyContentImages(html) {
+  return String(html || '')
+    .replace(/https?:\/\/cdn-prd-02\.pnp\.co\.za(\/[^"'\s>)]+)/g, (m, p) => '/img/cdn-prd-02.pnp.co.za' + p)
+    .replace(/https?:\/\/pnp-hybris-media-prod\.s3\.eu-west-1\.amazonaws\.com(\/[^"'\s>)]+)/g, (m, p) => '/img/pnp-hybris-media-prod.s3.eu-west-1.amazonaws.com' + p)
+    .replace(/https?:\/\/pnp-hybris-media-prod\.s3-eu-west-1\.amazonaws\.com(\/[^"'\s>)]+)/g, (m, p) => '/img/pnp-hybris-media-prod.s3-eu-west-1.amazonaws.com' + p)
+    .replace(/<img\b(?![^>]*referrerpolicy)/gi, '<img referrerpolicy="no-referrer"');
+}
+
 export async function terms(code) {
   const cats = await getCategories();
   const local = localPolicy(code);
@@ -1060,7 +1069,7 @@ export async function terms(code) {
     }
     title = page.title;
     const safe = String(page.html || '').replace(/<script[\s\S]*?<\/script>/gi, '').replace(/ on\w+="[^"]*"/gi, '');
-    body = rewriteContentLinks(safe, cats, new Set(content.map((c) => c.code)));
+    body = proxifyContentImages(rewriteContentLinks(safe, cats, new Set(content.map((c) => c.code))));
 
     /* 抓来的历史文本里若有"配送费/最低消费"的表述，在本站口径下加一条置顶说明 */
     const plain = body.replace(/<[^>]+>/g, ' ');

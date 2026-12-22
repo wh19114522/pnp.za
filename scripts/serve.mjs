@@ -91,6 +91,41 @@ function resolveTarget(pathname) {
 
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://127.0.0.1');
+
+  /* ---- /img/<host>/<path>：与线上 functions/img 一致的同源图片代理 ---- */
+  if (url.pathname.startsWith('/img/')) {
+    const ALLOW = {
+      'cdn-prd-02.pnp.co.za': 'https://cdn-prd-02.pnp.co.za/',
+      'pnp-hybris-media-prod.s3.eu-west-1.amazonaws.com': 'https://pnp-hybris-media-prod.s3.eu-west-1.amazonaws.com/',
+      'pnp-hybris-media-prod.s3-eu-west-1.amazonaws.com': 'https://pnp-hybris-media-prod.s3-eu-west-1.amazonaws.com/',
+    };
+    const seg = url.pathname.slice(5).split('/');
+    const host = (seg.shift() || '').toLowerCase();
+    const rest = seg.join('/');
+    const base = ALLOW[host];
+    if (!base || !rest) {
+      res.statusCode = 404;
+      return res.end('not found');
+    }
+    fetch(base + rest + (url.search || ''), {
+      headers: {
+        Accept: 'image/*,*/*;q=0.8',
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Safari/537.36',
+      },
+    })
+      .then(async (r) => {
+        res.statusCode = r.status;
+        res.setHeader('Content-Type', r.headers.get('content-type') || 'application/octet-stream');
+        res.setHeader('Cache-Control', 'public, max-age=86400');
+        res.end(Buffer.from(await r.arrayBuffer()));
+      })
+      .catch(() => {
+        res.statusCode = 502;
+        res.end('bad gateway');
+      });
+    return;
+  }
   /* ---- Pages Functions 本地模拟 ---- */
   if (url.pathname.startsWith('/api/')) {
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
