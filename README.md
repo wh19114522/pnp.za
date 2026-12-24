@@ -90,6 +90,26 @@ node scripts/serve.mjs 4173    # 模拟 Pages 的 _redirects / _headers / /api
 - 仅存的外部依赖是 Meta 像素（`connect.facebook.net`），为满足广告回传需求保留；`no-referrer` 下不发送本站域名。
 - 页脚社媒链接为点击跳转，已加 `rel="noreferrer noopener"`。
 
+## 媒体存储（Cloudflare R2）
+
+所有商品图／banner／条款图标都存放在 R2 桶 `za-pop`，浏览器仍然请求本站 `/img/<host>/<path>`：
+
+| 环节 | 实现 |
+|---|---|
+| 上传 | `scripts/media-sync.mjs`（`manifest` 生成清单 → `run` 下载原站图并 PUT 到 R2，断点续跑） |
+| 凭证 | 环境变量 `R2_ENDPOINT` / `R2_BUCKET` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY`，或本地 `.scratch/r2.env.json`（**不入库**） |
+| 读取 | `functions/img/[[path]].js`：先读 R2 绑定 `MEDIA`，未命中再回源并**写穿**进 R2 |
+| 绑定 | Pages → Settings → **Functions → R2 bucket bindings**：变量名 `MEDIA`，桶 `za-pop` |
+
+```bash
+node scripts/media-sync.mjs manifest     # 从 public/data 收集 2.6 万条 key
+node scripts/media-sync.mjs run          # 下载 + 上传（可反复跑，已传的自动跳过）
+node scripts/r2.mjs ls "" 20             # 桶内对象
+node scripts/r2.mjs head "<key>"         # 单对象检查（含 content-type）
+```
+
+桶不需要开公共访问（保持私有），所有读取都走 `/img/*` Function。
+
 ## 404 体检
 
 ```bash

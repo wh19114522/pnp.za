@@ -13,7 +13,7 @@ const UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Safari/537.36';
 
 export async function onRequest(context) {
-  const { request, params, waitUntil } = context;
+  const { request, params, waitUntil, env } = context;
   const url = new URL(request.url);
 
   if (request.method !== 'GET' && request.method !== 'HEAD') {
@@ -25,6 +25,25 @@ export async function onRequest(context) {
   const rest = seg.slice(1).join('/');
   const base = ALLOW.get(host);
   if (!base || !rest) return new Response('Not Found', { status: 404 });
+
+  const key = host + '/' + rest;
+
+  /* ① R2 优先：bucket 绑定 MEDIA（Settings → Functions → R2 bindings），零上游请求 */
+  if (env && env.MEDIA) {
+    try {
+      const obj = await env.MEDIA.get(key);
+      if (obj) {
+        return new Response(request.method === 'HEAD' ? null : obj.body, {
+          status: 200,
+          headers: {
+            'Content-Type': obj.httpMetadata?.contentType || 'application/octet-stream',
+            'Cache-Control': 'public, max-age=31536000, immutable',
+            'X-Media-Source': 'r2',
+          },
+        });
+      }
+    } catch {}
+  }
 
   const target = base + rest + (url.search || '');
   const cache = typeof caches !== 'undefined' ? caches.default : null;
@@ -46,12 +65,26 @@ export async function onRequest(context) {
   }
   if (!upstream.ok) return new Response('Upstream ' + upstream.status, { status: upstream.status });
 
-  const res = new Response(request.method === 'HEAD' ? null : upstream.body, {
+  const buf = upstream.body ? await upstream.arrayBuffer() : null;
+
+  /* ② 写穿：首次请求顺手存进 R2，后续就走 ①，逐步清空上游依赖 */
+  if (buf && env && env.MEDIA) {
+    const put = env.MEDIA.put(key, buf, {
+      httpMetadata: {
+        contentType: upstream.headers.get('Content-Type') || 'application/octet-stream',
+        cacheControl: 'public, max-age=31536000, immutable',
+      },
+    });
+    if (waitUntil) waitUntil(put.catch(() => {}));
+  }
+
+  const res = new Response(buf, {
     status: 200,
     headers: {
       'Content-Type': upstream.headers.get('Content-Type') || 'application/octet-stream',
       'Cache-Control': 'public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400',
       'X-Content-Type-Options': 'nosniff',
+      'X-Media-Source': 'upstream',
     },
   });
 
