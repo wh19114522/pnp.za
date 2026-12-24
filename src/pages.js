@@ -84,7 +84,7 @@ export async function home() {
         <section class="hero-slide ${i === 0 ? 'on' : ''}">
           <a class="hero-banner hero-banner--image" href="${esc(heroHref(h.link, cats))}">
             <picture>
-              <source media="(min-width: 761px)" srcset="${esc(h.d)}" />
+              <source media="(min-width: 761px)" srcset="${esc(proxify(h.d))}" />
               <img src="${esc(proxify(h.m || h.d))}" alt="${esc(h.alt || 'Pick n Pay offer')}" referrerpolicy="no-referrer" ${i === 0 ? '' : 'loading="lazy"'} />
             </picture>
           </a>

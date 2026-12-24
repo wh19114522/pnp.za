@@ -19,7 +19,8 @@ export const STORE = 'WC21';
 
 export function imgUrl(p) {
   if (!p) return '';
-  if (/^https?:/i.test(p)) return proxify(p);
+  if (/^(https?:)?\/\//i.test(p)) return proxify(p);
+  if (p.startsWith('/img/')) return p;
   return CDN + p;
 }
 
