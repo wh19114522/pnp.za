@@ -22,16 +22,21 @@ functions/            api/* 业务接口、img/* 图片同源代理、[[path]] S
 scripts/              crawl.mjs（采集）、post.mjs、compact.mjs、crawl-brands.mjs、serve.mjs（本地预览）
 ```
 
-## 部署（Cloudflare Pages）
+## 仓库与部署
 
 | 项 | 值 |
 |---|---|
+| 远端仓库 | `https://github.com/wh19114522/pnp.za`（分支 `main`） |
+| Cloudflare Pages 项目 | `pnp-co-za-412`（域名 `https://pnp-co-za-412.pages.dev`） |
 | Build command | `npm run build` |
 | Output directory | `dist` |
 | 环境变量 | `NODE_VERSION=22` |
-| Functions | 仓库根 `functions/`（自动挂载 `/api/*`） |
+| Functions | 仓库根 `functions/`（`/api/*`、`/img/*`、SPA 兜底） |
 
-`/checkout` 走 `_redirects` 重写到 `checkout.html`（200，不 301），带契约 §7.1 的 CSP。
+> 换仓库后需在 Pages → Settings → Build & deployments 重新连接 `wh19114522/pnp.za`（GitHub App 需授权该账号），
+> 项目名不变则 `pnp-co-za-412.pages.dev` 域名不变。
+
+`/checkout` 由 `functions/checkout.js` 返回 200（无 Location），CSP 见 `public/_headers`。
 
 ## 像素
 
